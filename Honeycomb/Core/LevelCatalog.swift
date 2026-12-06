@@ -6,16 +6,17 @@ import Foundation
 /// retuned without recompiling. Otherwise the built-in list below is used.
 public struct LevelCatalog {
 
-    public static let endless = LevelDefinition(
+    // Computed rather than stored, so the names follow a change of language.
+    public static var endless: LevelDefinition { LevelDefinition(
         id: "endless",
-        name: NSLocalizedString("level.endless.name", comment: ""),
+        name: L10n.string("level.endless.name"),
         objective: .endless
-    )
+    ) }
 
-    public static let builtIn: [LevelDefinition] = [
+    public static var builtIn: [LevelDefinition] { [
         LevelDefinition(
             id: "L01",
-            name: NSLocalizedString("level.01.name", comment: ""),
+            name: L10n.string("level.01.name"),
             objective: .reachScore(400),
             palette: [.honey, .leaf],
             allowedShapes: [.drift, .pair],
@@ -26,7 +27,7 @@ public struct LevelCatalog {
         ),
         LevelDefinition(
             id: "L02",
-            name: NSLocalizedString("level.02.name", comment: ""),
+            name: L10n.string("level.02.name"),
             objective: .clearCells(45),
             palette: [.honey, .leaf, .dusk],
             allowedShapes: [.drift, .pair, .pulse],
@@ -37,7 +38,7 @@ public struct LevelCatalog {
         ),
         LevelDefinition(
             id: "L03",
-            name: NSLocalizedString("level.03.name", comment: ""),
+            name: L10n.string("level.03.name"),
             objective: .survive(seconds: 90),
             palette: [.honey, .leaf, .dusk],
             allowedShapes: [.drift, .pair, .fan, .cascade],
@@ -48,7 +49,7 @@ public struct LevelCatalog {
         ),
         LevelDefinition(
             id: "L04",
-            name: NSLocalizedString("level.04.name", comment: ""),
+            name: L10n.string("level.04.name"),
             objective: .reachScore(1600),
             allowedShapes: [.drift, .pair, .fan, .pulse, .bloom],
             speedScale: 1,
@@ -63,7 +64,7 @@ public struct LevelCatalog {
         ),
         LevelDefinition(
             id: "L05",
-            name: NSLocalizedString("level.05.name", comment: ""),
+            name: L10n.string("level.05.name"),
             objective: .scoreWithinTime(score: 2600, seconds: 180),
             speedScale: 1.1,
             creationScale: 1.1,
@@ -73,7 +74,7 @@ public struct LevelCatalog {
         ),
         LevelDefinition(
             id: "L06",
-            name: NSLocalizedString("level.06.name", comment: ""),
+            name: L10n.string("level.06.name"),
             objective: .reachScore(5000),
             speedScale: 1.25,
             creationScale: 1.2,
@@ -81,7 +82,7 @@ public struct LevelCatalog {
             openingIntensity: 0.25,
             themeName: "night"
         ),
-    ]
+    ] }
 
     /// The menu's self-playing board: a few cells on every face, no two
     /// neighbours alike so nothing ever clears, and nothing new ever falls.

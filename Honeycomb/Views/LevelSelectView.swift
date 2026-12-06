@@ -54,8 +54,7 @@ struct LevelSelectView: View {
 
     private var tally: some View {
         HStack(spacing: 14) {
-            Text(verbatim: String(format: NSLocalizedString("menu.levels.detail", comment: ""),
-                                  cleared, levels.count))
+            Text(verbatim: L10n.format("menu.levels.detail", cleared, levels.count))
                 .font(.label(14, weight: .black))
                 .foregroundStyle(theme.primaryText)
                 .fixedSize()
@@ -134,7 +133,7 @@ private struct StageCard: View {
     /// Best score and best time, for a stage that has been played.
     private var record: String? {
         guard best > 0 else { return nil }
-        let score = String(format: NSLocalizedString("menu.endless.best", comment: ""), best)
+        let score = L10n.format("menu.endless.best", best)
         guard let bestTime else { return score }
         return "\(score) · \(clockString(bestTime))"
     }

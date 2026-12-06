@@ -1,0 +1,91 @@
+/* App */
+"app.name" = "蜂巢消消樂";
+"app.tagline" = "轉動蜂巢，三連消除。";
+
+/* Menu */
+"menu.kicker" = "六角節奏消除";
+"menu.contents" = "目錄";
+"menu.endless" = "無盡模式";
+"menu.levels" = "闖關模式";
+"menu.levels.kicker" = "關卡一覽";
+"menu.levels.detail" = "已通關 %1$d / %2$d 關";
+"menu.settings" = "設定";
+"menu.settings.detail" = "語言 / 音效 / 觸感 / 進度";
+"menu.best.label" = "最高分";
+
+/* Levels */
+"levels.footer" = "通關一關即可解鎖下一關。";
+"levels.best" = "最高";
+"level.endless.name" = "無盡模式";
+"level.01.name" = "初築蜂房";
+"level.02.name" = "雙色花粉";
+"level.03.name" = "守住蜂巢";
+"level.04.name" = "破壁而出";
+"level.05.name" = "爭分奪秒";
+"level.06.name" = "夜班採蜜";
+
+/* Objectives */
+"objective.endless" = "盡可能堅持下去";
+"objective.reachScore" = "獲得 %d 分";
+"objective.clearCells" = "消除 %d 個蜂室";
+"objective.survive" = "堅持 %d 秒";
+"objective.scoreWithinTime" = "在 %2$d 秒內獲得 %1$d 分";
+
+/* HUD and controls */
+"hud.chain" = "連鎖 ×%d";
+"hud.chainLabel" = "連鎖 %d";
+"control.turnLeft" = "向左轉";
+"control.turnRight" = "向右轉";
+"control.pause" = "暫停";
+
+/* Pause */
+"pause.title" = "已暫停";
+"pause.resume" = "繼續";
+"pause.restart" = "重新開始";
+"pause.quit" = "返回主選單";
+"pause.objective" = "目標";
+
+/* Results */
+"result.cleared" = "通關";
+"result.overflowed" = "蜂巢已滿";
+"result.score" = "得分";
+"result.retry" = "再玩一次";
+"result.menu" = "返回主選單";
+
+/* Settings */
+"settings.feedback" = "回饋";
+"settings.sound" = "音效";
+"settings.music" = "音樂";
+"settings.haptics" = "觸覺回饋";
+"settings.progress" = "進度";
+"settings.bestScore" = "最高分";
+"settings.levelsCleared" = "已通關數";
+"settings.reset" = "重設進度";
+"settings.resetConfirm" = "要清除所有分數與關卡進度嗎？";
+"settings.about" = "關於";
+"settings.credits" = "《蜂巢消消樂》為獨立實作。六角形消除是由來已久的玩法類型，本作未使用任何其他遊戲的程式碼或美術資源。";
+
+/* Common */
+"common.cancel" = "取消";
+
+/* Results */
+"result.outOfTime" = "時間到";
+
+/* Look */
+"app.localName" = "蜂巢消消樂";
+"hud.score" = "分數";
+"hud.time" = "用時";
+
+/* Stages and results */
+"stage.label" = "第 %1$d 關 · %2$@";
+"menu.levels.done" = "全部關卡已通關";
+"menu.endless.best" = "最高 %d";
+"result.next" = "下一關";
+"result.finalStage" = "全部關卡通關";
+"common.back" = "返回";
+"common.on" = "開";
+"common.off" = "關";
+
+/* Language */
+"settings.language" = "語言";
+"settings.language.system" = "跟隨系統";

@@ -1,0 +1,91 @@
+/* App */
+"app.name" = "ハニカム";
+"app.tagline" = "巣を回して、3つそろえて消そう。";
+
+/* Menu */
+"menu.kicker" = "六角リズムパズル";
+"menu.contents" = "もくじ";
+"menu.endless" = "エンドレス";
+"menu.levels" = "ステージモード";
+"menu.levels.kicker" = "ステージ一覧";
+"menu.levels.detail" = "%1$d / %2$d ステージクリア";
+"menu.settings" = "設定";
+"menu.settings.detail" = "言語 / サウンド / 振動 / 記録";
+"menu.best.label" = "ハイスコア";
+
+/* Levels */
+"levels.footer" = "ステージをクリアすると、次のステージが解放されます。";
+"levels.best" = "ベスト";
+"level.endless.name" = "エンドレス";
+"level.01.name" = "はじめての巣";
+"level.02.name" = "ふたつの花粉";
+"level.03.name" = "巣を守りぬけ";
+"level.04.name" = "壁を破れ";
+"level.05.name" = "時間との勝負";
+"level.06.name" = "夜の蜜あつめ";
+
+/* Objectives */
+"objective.endless" = "できるだけ長く耐えよう";
+"objective.reachScore" = "%d点を獲得";
+"objective.clearCells" = "セルを%d個消す";
+"objective.survive" = "%d秒間耐える";
+"objective.scoreWithinTime" = "%2$d秒以内に%1$d点を獲得";
+
+/* HUD and controls */
+"hud.chain" = "チェイン ×%d";
+"hud.chainLabel" = "%dチェイン";
+"control.turnLeft" = "左に回す";
+"control.turnRight" = "右に回す";
+"control.pause" = "一時停止";
+
+/* Pause */
+"pause.title" = "一時停止中";
+"pause.resume" = "再開";
+"pause.restart" = "やり直す";
+"pause.quit" = "メニューに戻る";
+"pause.objective" = "目標";
+
+/* Results */
+"result.cleared" = "ステージクリア";
+"result.overflowed" = "巣があふれた";
+"result.score" = "スコア";
+"result.retry" = "もう一度";
+"result.menu" = "メニューに戻る";
+
+/* Settings */
+"settings.feedback" = "サウンド・振動";
+"settings.sound" = "効果音";
+"settings.music" = "音楽";
+"settings.haptics" = "振動";
+"settings.progress" = "記録";
+"settings.bestScore" = "ハイスコア";
+"settings.levelsCleared" = "クリアしたステージ";
+"settings.reset" = "記録をリセット";
+"settings.resetConfirm" = "すべてのスコアとステージの進行状況をリセットしますか？";
+"settings.about" = "このゲームについて";
+"settings.credits" = "『ハニカム』は独自に制作したゲームです。六角形のマッチパズルは古くからあるジャンルで、ほかのゲームのコードやアートは一切使用していません。";
+
+/* Common */
+"common.cancel" = "キャンセル";
+
+/* Results */
+"result.outOfTime" = "タイムアップ";
+
+/* Look */
+"app.localName" = "ハニカム";
+"hud.score" = "スコア";
+"hud.time" = "タイム";
+
+/* Stages and results */
+"stage.label" = "ステージ%1$d · %2$@";
+"menu.levels.done" = "全ステージクリア";
+"menu.endless.best" = "ベスト %d";
+"result.next" = "次のステージ";
+"result.finalStage" = "全ステージクリア";
+"common.back" = "戻る";
+"common.on" = "オン";
+"common.off" = "オフ";
+
+/* Language */
+"settings.language" = "言語";
+"settings.language.system" = "端末の設定に合わせる";

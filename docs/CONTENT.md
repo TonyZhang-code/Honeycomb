@@ -46,7 +46,7 @@
 | `.survive(seconds:)` | 坚持 n 秒 | 保留，节奏和前两种不一样 |
 | `.scoreWithinTime(score:seconds:)` | 限时达分 | 保留，适合做后期关卡 |
 
-砍一种目标类型要动三处：`LevelObjective` 的 case、`GameEngine.checkObjective()`、`objectiveProgress`，再加两份 `Localizable.strings` 的文案。
+砍一种目标类型要动三处：`LevelObjective` 的 case、`GameEngine.checkObjective()`、`objectiveProgress`，再给五份 `Localizable.strings` 加文案。
 
 ---
 
@@ -92,7 +92,7 @@
 | 触感反馈 | `Services/HapticsManager.swift` | 可用 | 不需要素材，已经有手感 |
 | 进度存档 | `Services/ProgressStore.swift` | 可用 | UserDefaults，存最高分 + 每关最佳 + 已通关列表 |
 | 关卡解锁 | `ProgressStore.isUnlocked` | 可用 | 线性解锁，通一关开一关 |
-| 中英双语 | `Resources/*.lproj` | 可用 | 加语言只要加一个 `.lproj` |
+| 多语言（英 / 简中 / 繁中 / 日 / 韩） | `Resources/*.lproj` + `Core/Localization.swift` + `Services/LanguageSettings.swift` | 可用 | 默认跟随系统（包括系统设置里给本应用单独选的语言），也能在设置页固定成某一种，切换即时生效不用重启。主屏幕图标下的名字按系统语言显示：Honeycomb / 蜂巢消消乐 / 蜂巢消消樂 / ハニカム / 허니콤 |
 
 ### 5.1 音频系统（玩家也是乐手）
 
@@ -144,7 +144,6 @@
 
 | 功能 | 说明 |
 |---|---|
-| App 图标 | `Assets.xcassets/AppIcon.appiconset` 是空的，上真机前必须补一张 1024×1024 |
 | 色盲模式 | 目前只靠颜色区分格子。可以给每种颜色加一个小图形 |
 | 教程 / 新手引导 | 现在直接开局，没有任何教学 |
 | 断点续玩 | 退到后台再回来会从暂停继续，但杀进程后进度丢失 |
@@ -182,7 +181,7 @@
 ## 8. 怎么改
 
 ### 加一关
-往 `Core/LevelCatalog.swift` 的 `builtIn` 里追加一个 `LevelDefinition`，再去两份 `Localizable.strings` 加一行关卡名。
+往 `Core/LevelCatalog.swift` 的 `builtIn` 里追加一个 `LevelDefinition`，再去五份 `Localizable.strings` 各加一行关卡名。
 
 ### 不想改代码就调关卡
 往 bundle 里放一个 `Levels.json`，内容是 `LevelDefinition` 数组。有这个文件时它会完全覆盖 `builtIn`。
@@ -192,6 +191,9 @@
 
 ### 换配色
 往 `Rendering/Theme.swift` 的 `Theme.all` 加一套，然后把关卡的 `themeName` 指过去。`CellColor` 是身份不是颜色，所以改配色碰不到规则和测试。
+
+### 加一种语言
+把 `Resources/en.lproj` 复制成新语言的文件夹，翻译里面的 `Localizable.strings`（游戏文案）和 `InfoPlist.strings`（图标下的名字）；在 `Core/Localization.swift` 的 `AppLanguage` 加一个 case 和它的自称，放进 `pinned` 让设置页列出来；再把语言代码加到工程的 `knownRegions`。本地化测试会检查每种语言的键是否齐全、格式占位符是否一致。
 
 ### 调声音
 音色、音量、节奏型都在 `Rhythm/SoundDesign.swift`；BPM 改 `SoundDesign.bpm`（画面动效会自动跟着变）。改完运行 `tools/render-audio.sh`，在 `build/audio-preview/` 听 WAV，`demo-run.wav` 是一段按游戏逻辑（点击量化到网格、过关切音乐）模拟的对局，`demo-fail.wav` 是失败时的磁带停转。

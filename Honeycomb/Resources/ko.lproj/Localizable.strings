@@ -1,0 +1,91 @@
+/* App */
+"app.name" = "허니콤";
+"app.tagline" = "벌집을 돌려 세 개를 맞추세요.";
+
+/* Menu */
+"menu.kicker" = "육각 리듬 퍼즐";
+"menu.contents" = "목차";
+"menu.endless" = "무한 모드";
+"menu.levels" = "스테이지 모드";
+"menu.levels.kicker" = "스테이지 목록";
+"menu.levels.detail" = "%1$d / %2$d 스테이지 클리어";
+"menu.settings" = "설정";
+"menu.settings.detail" = "언어 / 사운드 / 진동 / 기록";
+"menu.best.label" = "최고 점수";
+
+/* Levels */
+"levels.footer" = "스테이지를 클리어하면 다음 스테이지가 열립니다.";
+"levels.best" = "최고";
+"level.endless.name" = "무한 모드";
+"level.01.name" = "첫 번째 벌집";
+"level.02.name" = "두 가지 꽃가루";
+"level.03.name" = "벌집을 지켜라";
+"level.04.name" = "벽을 뚫어라";
+"level.05.name" = "시간과의 싸움";
+"level.06.name" = "한밤의 꿀 모으기";
+
+/* Objectives */
+"objective.endless" = "최대한 오래 버티세요";
+"objective.reachScore" = "%d점 달성";
+"objective.clearCells" = "칸 %d개 지우기";
+"objective.survive" = "%d초 버티기";
+"objective.scoreWithinTime" = "%2$d초 안에 %1$d점 달성";
+
+/* HUD and controls */
+"hud.chain" = "연쇄 ×%d";
+"hud.chainLabel" = "%d 연쇄";
+"control.turnLeft" = "왼쪽으로 돌리기";
+"control.turnRight" = "오른쪽으로 돌리기";
+"control.pause" = "일시 정지";
+
+/* Pause */
+"pause.title" = "일시 정지";
+"pause.resume" = "계속하기";
+"pause.restart" = "다시 시작";
+"pause.quit" = "메인 메뉴로";
+"pause.objective" = "목표";
+
+/* Results */
+"result.cleared" = "스테이지 클리어";
+"result.overflowed" = "벌집이 가득 찼습니다";
+"result.score" = "점수";
+"result.retry" = "다시 하기";
+"result.menu" = "메인 메뉴로";
+
+/* Settings */
+"settings.feedback" = "사운드 및 진동";
+"settings.sound" = "효과음";
+"settings.music" = "음악";
+"settings.haptics" = "진동";
+"settings.progress" = "기록";
+"settings.bestScore" = "최고 점수";
+"settings.levelsCleared" = "클리어한 스테이지";
+"settings.reset" = "기록 초기화";
+"settings.resetConfirm" = "모든 점수와 스테이지 진행 상황을 초기화할까요?";
+"settings.about" = "정보";
+"settings.credits" = "허니콤은 독자적으로 만든 게임입니다. 육각형 매치 퍼즐은 오래된 장르이며, 다른 게임의 코드나 아트는 전혀 사용하지 않았습니다.";
+
+/* Common */
+"common.cancel" = "취소";
+
+/* Results */
+"result.outOfTime" = "시간 초과";
+
+/* Look */
+"app.localName" = "허니콤";
+"hud.score" = "점수";
+"hud.time" = "시간";
+
+/* Stages and results */
+"stage.label" = "스테이지 %1$d · %2$@";
+"menu.levels.done" = "모든 스테이지 클리어";
+"menu.endless.best" = "최고 %d";
+"result.next" = "다음 스테이지";
+"result.finalStage" = "모든 스테이지 클리어";
+"common.back" = "뒤로";
+"common.on" = "켬";
+"common.off" = "끔";
+
+/* Language */
+"settings.language" = "언어";
+"settings.language.system" = "기기 설정 따르기";

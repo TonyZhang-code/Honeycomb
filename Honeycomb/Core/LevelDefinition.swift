@@ -122,5 +122,5 @@ public struct LevelDefinition: Codable, Sendable, Identifiable, Equatable {
 }
 
 private func localized(_ key: String) -> String {
-    NSLocalizedString(key, comment: "")
+    L10n.string(key)
 }

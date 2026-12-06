@@ -99,7 +99,7 @@ struct GameView: View {
     /// "第 2 关 · 双色花粉" for a stage, the mode's name for endless.
     private var stageLabel: String {
         guard let index = stageIndex else { return level.name }
-        return String(format: NSLocalizedString("stage.label", comment: ""), index + 1, level.name)
+        return L10n.format("stage.label", index + 1, level.name)
     }
 
     private func advance(to next: LevelDefinition) {

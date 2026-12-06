@@ -10,7 +10,7 @@
 "menu.levels.kicker" = "STAGE INDEX";
 "menu.levels.detail" = "%1$d OF %2$d STAGES CLEARED";
 "menu.settings" = "SETTINGS";
-"menu.settings.detail" = "SOUND / HAPTICS / PROGRESS";
+"menu.settings.detail" = "LANGUAGE / SOUND / HAPTICS / PROGRESS";
 "menu.best.label" = "BEST SCORE";
 
 /* Levels */
@@ -85,3 +85,7 @@
 "common.back" = "Back";
 "common.on" = "On";
 "common.off" = "Off";
+
+/* Language */
+"settings.language" = "Language";
+"settings.language.system" = "Device language";

@@ -15,9 +15,11 @@ the game and what each piece costs to keep.
 |---|---|
 | Platform | iOS 17.0+, iPhone and iPad |
 | Language | Swift 5, SwiftUI, no dependencies |
-| Tests | 97 unit tests across the engine, comb, cluster finder, swarm, geometry, rhythm, sound design and effects |
+| Tests | 103 unit tests across the engine, comb, cluster finder, swarm, geometry, rhythm, sound design, effects and localization |
+| Languages | English, 简体中文, 繁體中文, 日本語, 한국어 — follows the device, or pick one in Settings |
 | Licence | MIT — see [PROVENANCE.md](PROVENANCE.md) for how that was arrived at |
-| Missing | App icon. All music and sound is synthesized in code. |
+| Bundle | `com.tonyzhang.honeycomb`, version 1.0.0 — privacy manifest included, no tracking, no network |
+| Missing | Nothing blocking a release. All music and sound is synthesized in code. |
 
 ## Running it
 
@@ -48,6 +50,7 @@ Honeycomb/
 │   ├── Swarm.swift            when and where cells arrive; seedable RNG
 │   ├── LevelDefinition.swift  what makes one level differ from another
 │   ├── LevelCatalog.swift     the built-in ladder, or Levels.json
+│   ├── Localization.swift     the shipped languages and every string lookup
 │   ├── FloatingText.swift     drifting score labels
 │   └── GameEngine.swift       fixed 60 Hz loop, scoring, chains, win/loss
 ├── Rhythm/      music and sound, synthesized — no audio files
@@ -67,14 +70,15 @@ Honeycomb/
 │   ├── GameView.swift         one play session, and on to the next stage
 │   ├── MainMenuView.swift     title screen
 │   ├── LevelSelectView.swift  the stage list
-│   ├── SettingsView.swift     sound, haptics, reset
+│   ├── SettingsView.swift     language, sound, haptics, reset
 │   ├── Style.swift            type, keycap buttons, tags and headers
 │   └── Overlays.swift         pause and result screens
 ├── Services/
 │   ├── AudioManager.swift     AVAudioEngine: stems, grid-timed effects, beat clock
 │   ├── HapticsManager.swift   impact and notification feedback
+│   ├── LanguageSettings.swift the player's language, applied without a relaunch
 │   └── ProgressStore.swift    high scores and unlocked levels
-└── Resources/   en and zh-Hans
+└── Resources/   en, zh-Hans, zh-Hant, ja, ko: strings and home-screen names
 ```
 
 ### The loop
@@ -139,7 +143,7 @@ happens to you.
 ```swift
 LevelDefinition(
     id: "L07",
-    name: NSLocalizedString("level.07.name", comment: ""),
+    name: L10n.string("level.07.name"),
     objective: .scoreWithinTime(score: 3000, seconds: 120),
     palette: [.honey, .rose, .dusk],   // fewer colours is easier
     allowedShapes: [.drift, .pair, .cascade],
@@ -165,6 +169,20 @@ same shape and it replaces the built-in ladder — no rebuild to retune.
 Add a `Theme` to `Theme.all` and point a level's `themeName` at it. `CellColor`
 is an identity rather than a colour, so a re-skin never reaches the rules or
 the tests.
+
+### A new language
+
+Copy `Resources/en.lproj` to the new language's folder and translate both
+files: `Localizable.strings` for the game, `InfoPlist.strings` for the name
+under the icon. Add a case to `AppLanguage` (with its name in itself) and to
+`AppLanguage.pinned` so it shows in Settings, and add the code to
+`knownRegions` in the project. The localization tests then check that every
+string is there and that each translation fills the same blanks.
+
+Every string goes through `L10n.string` / `L10n.format` or SwiftUI's
+`Text("key")`, which reads the locale the app root sets. Both follow the
+language picked in Settings at once; "Device language" defers to the system,
+including the per-app language in the Settings app.
 
 ### Sound
 
@@ -223,7 +241,11 @@ Swift Testing, in `HoneycombTests`:
 - **Sound design** — stereo loop lengths and seamless seams, peaks, silent
   tails, determinism, that every note the grid can ask for is preloaded, the
   stem mix and muffle for each mood
-- **Effects and theme** — flashes, particle limits, danger easing, contrast
+- **Effects and theme** — flashes, particle limits, danger easing, contrast,
+  one distinct skin per stage
+- **Localization** — every language has every string, translations fill the
+  same format blanks, home-screen names, a pinned language winning over the
+  device, device locales mapping to the right script
 
 ## Licence
 

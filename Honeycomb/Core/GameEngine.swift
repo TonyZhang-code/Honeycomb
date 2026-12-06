@@ -321,7 +321,7 @@ public final class GameEngine {
     }
 
     private func chainLabel(_ chain: Int) -> String {
-        String(format: NSLocalizedString("hud.chainLabel", comment: ""), chain)
+        L10n.format("hud.chainLabel", chain)
     }
 
     private func centroid(of cells: [Cell]) -> (x: Double, y: Double) {

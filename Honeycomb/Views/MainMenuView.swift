@@ -9,11 +9,13 @@ import SwiftUI
 /// under their own run.
 struct MainMenuView: View {
     @EnvironmentObject private var progress: ProgressStore
+    // Observed so the stage names and lines below redraw on a language change.
+    @EnvironmentObject private var language: LanguageSettings
     @State private var path: [Route] = []
     @State private var appeared = false
 
     private let theme = Theme.hive
-    private let levels = LevelCatalog.all()
+    private var levels: [LevelDefinition] { LevelCatalog.all() }
 
     enum Route: Hashable {
         case levels
@@ -119,24 +121,25 @@ struct MainMenuView: View {
         }
     }
 
-    /// The game's local name, where it has one: 蜂巢消消乐 in Chinese, and
-    /// nothing in English, where the wordmark already says it.
+    /// The game's local name, where it has one (蜂巢消消乐, 蜂巢消消樂,
+    /// ハニカム, 허니콤), and nothing in English, where the wordmark already
+    /// says it.
     private var localName: String {
-        NSLocalizedString("app.localName", comment: "")
+        L10n.string("app.localName")
     }
 
     /// Where the campaign picks up: the first stage not yet cleared.
     private var nextStageLine: String {
         guard let index = levels.firstIndex(where: { !progress.isCompleted($0.id) }) else {
-            return NSLocalizedString("menu.levels.done", comment: "")
+            return L10n.string("menu.levels.done")
         }
-        return String(format: NSLocalizedString("stage.label", comment: ""), index + 1, levels[index].name)
+        return L10n.format("stage.label", index + 1, levels[index].name)
     }
 
     private var endlessLine: String {
         let best = progress.bestScore(forLevel: LevelCatalog.endless.id)
-        guard best > 0 else { return NSLocalizedString("objective.endless", comment: "") }
-        return String(format: NSLocalizedString("menu.endless.best", comment: ""), best)
+        guard best > 0 else { return L10n.string("objective.endless") }
+        return L10n.format("menu.endless.best", best)
     }
 
     private func level(withID id: String) -> LevelDefinition {

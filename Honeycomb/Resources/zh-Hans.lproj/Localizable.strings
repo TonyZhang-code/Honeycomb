@@ -10,7 +10,7 @@
 "menu.levels.kicker" = "关卡一览";
 "menu.levels.detail" = "已通关 %1$d / %2$d 关";
 "menu.settings" = "设置";
-"menu.settings.detail" = "音效 / 触感 / 进度";
+"menu.settings.detail" = "语言 / 音效 / 触感 / 进度";
 "menu.best.label" = "最高分";
 
 /* Levels */
@@ -85,3 +85,7 @@
 "common.back" = "返回";
 "common.on" = "开";
 "common.off" = "关";
+
+/* Language */
+"settings.language" = "语言";
+"settings.language.system" = "跟随系统";

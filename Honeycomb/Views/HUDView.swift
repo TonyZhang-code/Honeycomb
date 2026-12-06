@@ -114,7 +114,7 @@ struct HUDView: View {
 
     private var chainBadge: some View {
         let colour = theme.color(for: engine.lastClearedColor)
-        return Text(verbatim: String(format: NSLocalizedString("hud.chain", comment: ""), engine.chain))
+        return Text(verbatim: L10n.format("hud.chain", engine.chain))
             .font(.system(size: 17, weight: .black))
             .foregroundStyle(theme.ground.color)
             .padding(.horizontal, 12)
