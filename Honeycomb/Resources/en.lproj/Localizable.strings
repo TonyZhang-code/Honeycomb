@@ -1,0 +1,62 @@
+/* App */
+"app.name" = "Honeycomb";
+"app.tagline" = "Spin the hive. Match three.";
+
+/* Menu */
+"menu.endless" = "Endless";
+"menu.levels" = "Levels";
+"menu.settings" = "Settings";
+"menu.best" = "Best score: %d";
+
+/* Levels */
+"levels.footer" = "Finish a level to unlock the next one.";
+"levels.best" = "BEST";
+"level.endless.name" = "Endless";
+"level.01.name" = "First Cell";
+"level.02.name" = "Two Tone";
+"level.03.name" = "Hold the Line";
+"level.04.name" = "Dig Out";
+"level.05.name" = "Beat the Clock";
+"level.06.name" = "Midnight Hive";
+
+/* Objectives */
+"objective.endless" = "Survive as long as you can";
+"objective.reachScore" = "Score %d points";
+"objective.clearBlocks" = "Clear %d blocks";
+"objective.survive" = "Survive %d seconds";
+"objective.scoreWithinTime" = "Score %1$d points in %2$d seconds";
+
+/* HUD and controls */
+"hud.combo" = "Combo ×%d";
+"control.rotateLeft" = "Rotate left";
+"control.rotateRight" = "Rotate right";
+"control.pause" = "Pause";
+
+/* Pause */
+"pause.title" = "Paused";
+"pause.resume" = "Resume";
+"pause.restart" = "Restart";
+"pause.quit" = "Quit to menu";
+
+/* Results */
+"result.completed" = "Level complete";
+"result.gameOver" = "Hive overflowed";
+"result.score" = "SCORE";
+"result.retry" = "Play again";
+"result.menu" = "Back to menu";
+
+/* Settings */
+"settings.feedback" = "Feedback";
+"settings.sound" = "Sound effects";
+"settings.music" = "Music";
+"settings.haptics" = "Haptics";
+"settings.progress" = "Progress";
+"settings.bestScore" = "Best score";
+"settings.levelsCleared" = "Levels cleared";
+"settings.reset" = "Reset progress";
+"settings.resetConfirm" = "Reset all scores and level progress?";
+"settings.about" = "About";
+"settings.credits" = "A native iOS port of Hextris by Logan Engstrom, Garrett Finucane, Noah Moroze and Michael Yang. Licensed under the GNU GPL v3.";
+
+/* Common */
+"common.cancel" = "Cancel";
