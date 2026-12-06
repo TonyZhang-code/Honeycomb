@@ -1,8 +1,10 @@
 import SwiftUI
 
 /// The campaign: one card per stage, the number set huge the way a rhythm
-/// game sets a song's level. The stage to play next is lit in the house
-/// colour; cleared stages carry their record; locked ones sit back.
+/// game sets a song's level. Every card wears its own stage's colours, so
+/// the list reads as six songs rather than six rows. The stage to play next
+/// is lit solid; cleared stages carry their record; locked ones sit back in
+/// a dimmed version of the colour waiting for them.
 struct LevelSelectView: View {
     let levels: [LevelDefinition]
     let onSelect: (LevelDefinition) -> Void
@@ -27,7 +29,7 @@ struct LevelSelectView: View {
                                   state: state(of: level),
                                   best: progress.bestScore(forLevel: level.id),
                                   bestTime: progress.bestTime(forLevel: level.id),
-                                  theme: theme) { onSelect(level) }
+                                  theme: Theme.named(level.themeName)) { onSelect(level) }
                     }
                 }
                 .padding(.top, 26)
@@ -141,7 +143,7 @@ private struct StageCard: View {
         switch state {
         case .current: return theme.ground.color
         case .cleared: return theme.accent.color
-        case .locked:  return theme.line.color
+        case .locked:  return theme.accent.mixed(with: theme.ground, 0.62).color
         }
     }
 
@@ -158,10 +160,10 @@ private struct StageCard: View {
         case .current:
             return KeycapStyle(face: theme.accent.color, shadow: theme.accent.deeper(0.6).color, lean: 14)
         case .cleared:
-            return KeycapStyle(face: theme.panel.color, edge: theme.line.color,
+            return KeycapStyle(face: theme.wedgeLight.color, edge: theme.accent.opacity(0.7),
                                shadow: .black.opacity(0.6), lean: 14)
         case .locked:
-            return KeycapStyle(face: .clear, edge: theme.line.opacity(0.6), lean: 14)
+            return KeycapStyle(face: theme.ground.color, edge: theme.line.opacity(0.8), lean: 14)
         }
     }
 }

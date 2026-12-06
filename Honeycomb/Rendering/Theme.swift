@@ -76,8 +76,8 @@ public struct CellLook: Equatable, Sendable {
 /// point a level's `themeName` at it to re-skin without touching the rules.
 ///
 /// The look is flat and committed: one ground colour, one brand colour, one
-/// ink, and the cells. No glow, no gradients on the chrome. Each stage group
-/// gets its own skin the way a rhythm game gives each song its own stage.
+/// ink, and the cells. No glow, no gradients on the chrome. Every stage gets
+/// its own skin the way a rhythm game gives each song its own stage.
 public struct Theme: Sendable, Equatable {
     public var name: String
 
@@ -125,7 +125,8 @@ public struct Theme: Sendable, Equatable {
         .dusk:  RGB(hex: 0x3D6CFF),   // cobalt, the deepest
     ]
 
-    /// Amber on warm black: the house colours, and the first four stages.
+    /// Amber on warm black: the house colours, the menus, endless mode and
+    /// the first stage.
     public static let hive = Theme(
         name: "hive",
         ground: RGB(hex: 0x15120E),
@@ -139,35 +140,81 @@ public struct Theme: Sendable, Equatable {
         cells: cellColours
     )
 
-    /// Vermilion on scorched brown, for the stage against the clock.
-    public static let ember = Theme(
-        name: "ember",
-        ground: RGB(hex: 0x180D0B),
-        wedgeLight: RGB(hex: 0x2A1510),
-        wedgeDark: RGB(hex: 0x1F100C),
-        accent: RGB(hex: 0xFF5A2B),
-        ink: RGB(hex: 0xF7E9DE),
-        muted: RGB(hex: 0x9C877C),
-        line: RGB(hex: 0x5E3C31),
+    /// Acid lime on deep forest green: the second stage, the first with a
+    /// third colour.
+    public static let meadow = Theme(
+        name: "meadow",
+        ground: RGB(hex: 0x0B1A0F),
+        wedgeLight: RGB(hex: 0x16301B),
+        wedgeDark: RGB(hex: 0x102416),
+        accent: RGB(hex: 0xC6F432),
+        ink: RGB(hex: 0xEEF6E4),
+        muted: RGB(hex: 0x8FA88A),
+        line: RGB(hex: 0x3F5A3E),
+        danger: RGB(hex: 0xFF5A3C),
+        cells: cellColours
+    )
+
+    /// Hot pink on plum: the third stage, the one to outlast.
+    public static let bloom = Theme(
+        name: "bloom",
+        ground: RGB(hex: 0x1D0A1B),
+        wedgeLight: RGB(hex: 0x36122F),
+        wedgeDark: RGB(hex: 0x290E25),
+        accent: RGB(hex: 0xFF4FC4),
+        ink: RGB(hex: 0xFBEAF4),
+        muted: RGB(hex: 0xAB8AA2),
+        line: RGB(hex: 0x6A3C62),
         danger: RGB(hex: 0xFFD23A),
         cells: cellColours
     )
 
-    /// Ice blue on navy, for the night shift.
-    public static let night = Theme(
-        name: "night",
-        ground: RGB(hex: 0x0A0F1E),
-        wedgeLight: RGB(hex: 0x141C33),
-        wedgeDark: RGB(hex: 0x0E1527),
-        accent: RGB(hex: 0x9CC8FF),
-        ink: RGB(hex: 0xEEF2FA),
-        muted: RGB(hex: 0x7E8AA6),
-        line: RGB(hex: 0x37425F),
+    /// Electric violet on indigo: the fourth stage, where every shape is in
+    /// play.
+    public static let violet = Theme(
+        name: "violet",
+        ground: RGB(hex: 0x130C33),
+        wedgeLight: RGB(hex: 0x251A5C),
+        wedgeDark: RGB(hex: 0x1C1448),
+        accent: RGB(hex: 0xB48BFF),
+        ink: RGB(hex: 0xEFEBFC),
+        muted: RGB(hex: 0x9089B8),
+        line: RGB(hex: 0x4E4486),
         danger: RGB(hex: 0xFF4F64),
         cells: cellColours
     )
 
-    public static let all: [Theme] = [.hive, .ember, .night]
+    /// Vermilion on scorched red-brown: the fifth stage, against the clock.
+    public static let ember = Theme(
+        name: "ember",
+        ground: RGB(hex: 0x1A0B08),
+        wedgeLight: RGB(hex: 0x331510),
+        wedgeDark: RGB(hex: 0x26100B),
+        accent: RGB(hex: 0xFF5A2B),
+        ink: RGB(hex: 0xF7E9DE),
+        muted: RGB(hex: 0xA38A7E),
+        line: RGB(hex: 0x643B2F),
+        danger: RGB(hex: 0xFFD23A),
+        cells: cellColours
+    )
+
+    /// Ice blue on midnight navy: the last stage, the night shift.
+    public static let night = Theme(
+        name: "night",
+        ground: RGB(hex: 0x081028),
+        wedgeLight: RGB(hex: 0x13214A),
+        wedgeDark: RGB(hex: 0x0D1838),
+        accent: RGB(hex: 0x8FD0FF),
+        ink: RGB(hex: 0xEEF4FC),
+        muted: RGB(hex: 0x7F90B4),
+        line: RGB(hex: 0x34466E),
+        danger: RGB(hex: 0xFF4F64),
+        cells: cellColours
+    )
+
+    /// In campaign order: one skin per stage, each a different part of the
+    /// colour wheel from the stage before it.
+    public static let all: [Theme] = [.hive, .meadow, .bloom, .violet, .ember, .night]
 
     public static func named(_ name: String) -> Theme {
         switch name {

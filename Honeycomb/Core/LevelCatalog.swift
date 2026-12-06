@@ -21,7 +21,8 @@ public struct LevelCatalog {
             allowedShapes: [.drift, .pair],
             speedScale: 0.7,
             creationScale: 0.8,
-            rampSeconds: 420
+            rampSeconds: 420,
+            themeName: "hive"
         ),
         LevelDefinition(
             id: "L02",
@@ -31,7 +32,8 @@ public struct LevelCatalog {
             allowedShapes: [.drift, .pair, .pulse],
             speedScale: 0.8,
             creationScale: 0.9,
-            rampSeconds: 380
+            rampSeconds: 380,
+            themeName: "meadow"
         ),
         LevelDefinition(
             id: "L03",
@@ -41,7 +43,8 @@ public struct LevelCatalog {
             allowedShapes: [.drift, .pair, .fan, .cascade],
             speedScale: 0.9,
             creationScale: 0.95,
-            rampSeconds: 320
+            rampSeconds: 320,
+            themeName: "bloom"
         ),
         LevelDefinition(
             id: "L04",
@@ -55,7 +58,8 @@ public struct LevelCatalog {
                 .init(face: 0, color: .honey),
                 .init(face: 2, color: .dusk),
                 .init(face: 4, color: .leaf),
-            ]
+            ],
+            themeName: "violet"
         ),
         LevelDefinition(
             id: "L05",

@@ -142,6 +142,37 @@ struct ThemeTests {
             #expect(contrast(theme.ink, theme.ground) > 12, "\(theme.name) ink")
             #expect(contrast(theme.muted, theme.ground) > 4.5, "\(theme.name) muted")
             #expect(contrast(theme.accent, theme.ground) > 4.5, "\(theme.name) accent")
+            // Empty chambers have to stay visible on the ground.
+            #expect(contrast(theme.line, theme.ground) > 1.9, "\(theme.name) line")
+        }
+    }
+
+    @Test func everyStageWearsItsOwnSkin() {
+        let names = LevelCatalog.builtIn.map(\.themeName)
+        #expect(Set(names).count == names.count, "two stages share a skin")
+        for name in names {
+            // Resolved by name, not by falling back to the house colours.
+            #expect(Theme.all.contains { $0.name == name }, "\(name) is not a theme")
+            #expect(Theme.named(name).name == name)
+        }
+    }
+
+    @Test func stageAccentsSitApartOnTheColourWheel() {
+        func hue(_ c: RGB) -> Double {
+            let hi = max(c.r, c.g, c.b), lo = min(c.r, c.g, c.b), span = hi - lo
+            guard span > 0 else { return 0 }
+            let h: Double
+            if hi == c.r { h = (c.g - c.b) / span }
+            else if hi == c.g { h = 2 + (c.b - c.r) / span }
+            else { h = 4 + (c.r - c.g) / span }
+            return (h * 60 + 360).truncatingRemainder(dividingBy: 360)
+        }
+        let accents = LevelCatalog.builtIn.map { Theme.named($0.themeName).accent }
+        for i in accents.indices {
+            for j in accents.indices where j > i {
+                let d = abs(hue(accents[i]) - hue(accents[j]))
+                #expect(min(d, 360 - d) > 25, "stages \(i + 1) and \(j + 1) look alike")
+            }
         }
     }
 

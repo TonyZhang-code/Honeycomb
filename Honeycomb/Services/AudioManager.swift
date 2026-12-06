@@ -154,6 +154,10 @@ public final class AudioManager {
     /// Voices for sounds placed on the music's grid.
     private var gridVoices: [AVAudioPlayerNode] = []
     private var nextGridVoice = 0
+    /// Stereo voices for the wide sounds — score, ceremony, interface —
+    /// whether now or on the grid.
+    private var wideVoices: [AVAudioPlayerNode] = []
+    private var nextWideVoice = 0
     private var effectBuffers: [Effect: AVAudioPCMBuffer] = [:]
 
     /// Bundled replacements, each with its own player in the file's format.
@@ -217,9 +221,9 @@ public final class AudioManager {
         var right: [Float]
     }
 
-    nonisolated private static func renderEffects(_ effects: [Effect], sampleRate: Double) -> [Effect: [Float]] {
+    nonisolated private static func renderEffects(_ effects: [Effect], sampleRate: Double) -> [Effect: [[Float]]] {
         let design = SoundDesign(sampleRate: sampleRate)
-        var rendered: [Effect: [Float]] = [:]
+        var rendered: [Effect: [[Float]]] = [:]
         for effect in effects { rendered[effect] = design.render(effect) }
         return rendered
     }
@@ -293,6 +297,12 @@ public final class AudioManager {
             engine.connect(player, to: effectsBus, format: mono)
             gridVoices.append(player)
         }
+        for _ in 0..<10 {
+            let player = AVAudioPlayerNode()
+            engine.attach(player)
+            engine.connect(player, to: effectsBus, format: stereo)
+            wideVoices.append(player)
+        }
         loadOverrides()
         applyBusVolumes()
         engine.prepare()
@@ -304,13 +314,16 @@ public final class AudioManager {
     private func ensureRunning() {
         if !engine.isRunning { try? engine.start() }
         guard engine.isRunning else { return }
-        for player in hitVoices + gridVoices where !player.isPlaying { player.play() }
+        for player in hitVoices + gridVoices + wideVoices where !player.isPlaying { player.play() }
     }
 
-    private func installEffects(_ rendered: [Effect: [Float]]) {
-        guard let mono else { return }
-        for (effect, samples) in rendered {
-            effectBuffers[effect] = Self.buffer(left: samples, right: nil, format: mono)
+    private func installEffects(_ rendered: [Effect: [[Float]]]) {
+        guard let mono, let stereo else { return }
+        for (effect, channels) in rendered {
+            guard let first = channels.first else { continue }
+            effectBuffers[effect] = channels.count > 1
+                ? Self.buffer(left: first, right: channels[1], format: stereo)
+                : Self.buffer(left: first, right: nil, format: mono)
         }
     }
 
@@ -555,18 +568,21 @@ public final class AudioManager {
         guard let buffer = effectBuffers[effect], !hitVoices.isEmpty else { return }
         ensureRunning()
         let player: AVAudioPlayerNode
-        let when: AVAudioTime?
-        if let host {
+        let when = host.map { AVAudioTime(hostTime: $0) }
+        let isWide = buffer.format.channelCount > 1
+        if isWide {
+            player = wideVoices[nextWideVoice]
+            nextWideVoice = (nextWideVoice + 1) % wideVoices.count
+        } else if host != nil {
             player = gridVoices[nextGridVoice]
             nextGridVoice = (nextGridVoice + 1) % gridVoices.count
-            when = AVAudioTime(hostTime: host)
         } else {
             player = hitVoices[nextHitVoice]
             nextHitVoice = (nextHitVoice + 1) % hitVoices.count
-            when = nil
         }
         player.volume = volume
-        player.pan = pan
+        // Wide sounds carry their own stereo picture.
+        player.pan = isWide ? 0 : pan
         player.scheduleBuffer(buffer, at: when, options: .interrupts)
         if !player.isPlaying { player.play() }
     }
@@ -583,8 +599,9 @@ public final class AudioManager {
         schedule(.turn(note: note), at: slot?.host, volume: 0.8, pan: side * 0.6)
     }
 
-    /// A clear: the impact now, the chord stab on the next sixteenth, and a
-    /// crash with it if the cluster was big.
+    /// A clear: the impact now, panned to where it happened, and the score
+    /// sting — brass and glockenspiel in the chord — on the next sixteenth,
+    /// with a crash if the cluster was big.
     public func playClear(chain: Int, count: Int, pan: Float) {
         let level = min(max(chain, 1), SoundDesign.maxChainVoicing)
         play(.clear(chain: level), volume: 1, pan: pan)

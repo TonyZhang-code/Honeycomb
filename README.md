@@ -15,7 +15,7 @@ the game and what each piece costs to keep.
 |---|---|
 | Platform | iOS 17.0+, iPhone and iPad |
 | Language | Swift 5, SwiftUI, no dependencies |
-| Tests | 93 unit tests across the engine, comb, cluster finder, swarm, geometry, rhythm, sound design and effects |
+| Tests | 97 unit tests across the engine, comb, cluster finder, swarm, geometry, rhythm, sound design and effects |
 | Licence | MIT — see [PROVENANCE.md](PROVENANCE.md) for how that was arrived at |
 | Missing | App icon. All music and sound is synthesized in code. |
 
@@ -56,7 +56,7 @@ Honeycomb/
 │   ├── Synth.swift            wavetables, filters, plucked strings, reverb, stereo
 │   └── SoundDesign.swift      the three stems, the grid, and every effect
 ├── Rendering/   engine state → pixels
-│   ├── Theme.swift            every colour the game draws (hive, ember, night)
+│   ├── Theme.swift            every colour the game draws, one skin per stage
 │   ├── CombGeometry.swift     logical units → view coordinates
 │   ├── Effects.swift          flashes, rings, particles, beat-synced state
 │   └── CombRenderer.swift     one frame, into a SwiftUI Canvas
@@ -176,7 +176,10 @@ fade in and out with the game's intensity, chains and danger.
 The player is part of the band. A tap plays a dry woodblock at once, for feel,
 and a plucked note from the chord that is sounding on the next sixteenth of the
 music; a clear plays its impact at once and a chord stab on the grid that
-climbs with the chain. Pausing muffles the band, a loss slows the tape to a
+climbs with the chain. The score, result and interface sounds borrow the
+grammar of a news bulletin's sound design — tuned pips, brass stabs,
+timpani, glockenspiel runs and wide halls, all synthesized and original —
+and play in stereo. Pausing muffles the band, a loss slows the tape to a
 stop, and a win drops the band on the beat for the fanfare. The renderer reads
 the same beat clock as the audio, so every pulse lands on the beat.
 
@@ -186,8 +189,9 @@ To listen without running the app:
 tools/render-audio.sh        # writes WAVs to build/audio-preview/
 ```
 
-`demo-run.wav` is a sketch of a run played the way the game plays it, and
-`demo-fail.wav` ends in the tape stop. To replace a sound with a recording,
+`demo-run.wav` is a sketch of a run played the way the game plays it,
+`demo-fail.wav` ends in the tape stop, `demo-results.wav` is the results
+screen and `demo-buttons.wav` a few menu presses. To replace a sound with a recording,
 put `tap`, `turn`, `land`, `clear`, `chain`, `stab`, `whoosh`, `lapse`,
 `levelCleared`, `overflow`, `ui`, `enter`, `back`, `tick`, `stamp`, `best` or
 `music` in a `Sounds` folder in the bundle (`.wav`, `.m4a`, `.mp3`, `.caf` or

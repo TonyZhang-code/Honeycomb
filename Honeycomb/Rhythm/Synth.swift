@@ -625,6 +625,11 @@ public struct StereoTrack {
 
     public var peak: Float { max(left.peak, right.peak) }
 
+    public mutating func fadeOut(seconds: Double) {
+        left.fadeOut(seconds: seconds)
+        right.fadeOut(seconds: seconds)
+    }
+
     public mutating func normalize(to target: Double) {
         let p = Double(peak)
         guard p > 0 else { return }

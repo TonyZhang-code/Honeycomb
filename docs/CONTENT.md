@@ -27,14 +27,14 @@
 
 目前有 **6 个内置关卡 + 1 个无尽模式**。定义在 `Core/LevelCatalog.swift`。
 
-| 关卡 | 目标 | 调色板 | 出块形状 | 特殊设定 |
-|---|---|---|---|---|
-| L01 初筑蜂房 | 得 400 分 | 2 色 | drift, pair | 速度 ×0.7 |
-| L02 双色花粉 | 消除 45 格 | 3 色 | + pulse | 速度 ×0.8 |
-| L03 守住蜂巢 | 坚持 90 秒 | 3 色 | + fan, cascade | 速度 ×0.9 |
-| L04 破壁而出 | 得 1600 分 | 4 色 | + bloom | 预置 3 格，要先挖开 |
-| L05 争分夺秒 | 180 秒内得 2600 分 | 4 色 | 全部 | 只有 5 行容错 |
-| L06 夜班采蜜 | 得 5000 分 | 4 色 | 全部 | 开局即 25% 难度，暗色主题 |
+| 关卡 | 目标 | 调色板 | 出块形状 | 特殊设定 | 主题色 |
+|---|---|---|---|---|---|
+| L01 初筑蜂房 | 得 400 分 | 2 色 | drift, pair | 速度 ×0.7 | hive 琥珀 / 暖黑 |
+| L02 双色花粉 | 消除 45 格 | 3 色 | + pulse | 速度 ×0.8 | meadow 青柠 / 森林绿 |
+| L03 守住蜂巢 | 坚持 90 秒 | 3 色 | + fan, cascade | 速度 ×0.9 | bloom 霓虹粉 / 梅紫 |
+| L04 破壁而出 | 得 1600 分 | 4 色 | + bloom | 预置 3 格，要先挖开 | violet 电光紫 / 靛蓝 |
+| L05 争分夺秒 | 180 秒内得 2600 分 | 4 色 | 全部 | 只有 5 行容错 | ember 朱红 / 焦红棕 |
+| L06 夜班采蜜 | 得 5000 分 | 4 色 | 全部 | 开局即 25% 难度 | night 冰蓝 / 午夜蓝 |
 
 **5 种目标类型**（`Core/LevelDefinition.swift` 的 `LevelObjective`）：
 
@@ -79,7 +79,7 @@
 | 难度爬升 intensity | `Swarm.advanceIntensity` | 可用 | 中 | 保留，核心难度曲线 |
 | 预置方块 | `LevelDefinition.seededCells` | 可用 | 低 | 保留，关卡设计的好工具 |
 | 固定随机种子 | `LevelDefinition.seed` | 可用 | 低 | 保留，可做"每日挑战" |
-| 主题系统（3 套：hive 琥珀 / ember 朱红 / night 冰蓝） | `Rendering/Theme.swift` | 可用 | 低 | 保留，每组关卡一套皮肤 |
+| 主题系统（6 套：hive 琥珀 / meadow 青柠 / bloom 霓虹粉 / violet 电光紫 / ember 朱红 / night 冰蓝） | `Rendering/Theme.swift` | 可用 | 低 | 每关一套皮肤，相邻关卡在色环上隔开；关卡列表每张卡穿自己关卡的颜色 |
 
 ---
 
@@ -88,7 +88,7 @@
 | 功能 | 代码位置 | 状态 | 说明 |
 |---|---|---|---|
 | 音效 + 音乐 | `Services/AudioManager.swift` + `Rhythm/` | 可用，**全部代码合成** | 启动时离线合成，不带任何音频素材。详见 5.1 |
-| 素材覆盖 | 同上 | 可选 | 往 bundle 的 `Sounds/` 放同名文件（`tap` `turn` `land` `clear` `chain` `stab` `whoosh` `lapse` `levelCleared` `overflow` `ui` `enter` `back` `tick` `stamp` `best` `music`）就替换掉对应的合成音；替换音立即播放，不对齐节拍网格 |
+| 素材覆盖 | 同上 | 可选 | 往 bundle 的 `Sounds/` 放同名文件（`tap` `turn` `land` `clear` `chain` `stab` `whoosh` `lapse` `levelCleared` `overflow` `ui` `enter` `back` `tick` `stamp` `best` `music`）就替换掉对应的合成音；替换音立即播放，不对齐节拍网格。想用自己购买授权的商用音效库（比如 BBC 音效的商用授权版）就走这条路，注意 BBC Sound Effects 网站上的免费版只允许个人、教育和研究用途 |
 | 触感反馈 | `Services/HapticsManager.swift` | 可用 | 不需要素材，已经有手感 |
 | 进度存档 | `Services/ProgressStore.swift` | 可用 | UserDefaults，存最高分 + 每关最佳 + 已通关列表 |
 | 关卡解锁 | `ProgressStore.isUnlocked` | 可用 | 线性解锁，通一关开一关 |
@@ -107,11 +107,12 @@
 | 音乐·闪光层 | 8 小节五声音阶主旋律（FM pluck + 附点乒乓延迟）+ 后半段拨弦琶音 | `renderSparkle` | 低 |
 | 层的混音 | 菜单静音 / 游戏随强度推进 / 暂停压低并低通 / 结算交给结算音 | `AudioManager.layerTargets(for:)`、`musicCutoff(for:)` | 低 |
 | 点击 | 木鱼声立即响；音符取当前和弦的音阶梯，左点往上走、右点往下走，量化到下一个 16 分音符；左右声像 | `Effect.tap`、`Effect.turn(note:)`、`SoundDesign.turnNote` | 低 |
-| 消除 | 立即：低频冲击 + 拍手声（连击高时加镲）；网格上：当前和弦的 supersaw stab，每级连击升一个转位（最多 6 级）；≥5 块加一声镲 | `Effect.clear(chain:)`、`Effect.stab(chain:chord:)` | 低 |
-| 过关 | 音乐在下一拍切掉，IV–V–I 铜管式 stab + 镲 + 上行铃音 | `Effect.levelCleared`、`AudioManager.endRun` | 低 |
+| 消除 / 得分 | 立即：清脆起音 + 低频冲击 + 拍手声（连击高时加镲），按位置左右声像；网格上：新闻片头式得分音——当前和弦的铜管 stab + 从左到右的钟琴琶音 + 低音根音，立体声大厅混响，每级连击铜管升一个转位、钟琴多一个音（最多 6 级）；≥5 块加一声镲 | `Effect.clear(chain:)`、`Effect.stab(chain:chord:)` | 低 |
+| 过关 | 音乐在下一拍切掉，IV–V–I 铜管 + 定音鼓 + 镲 + 上行钟琴 | `Effect.levelCleared`、`AudioManager.endRun` | 低 |
 | 失败 | 和弦降调掉电声，音乐同时"磁带停转"（变速 1→0.25 并淡出） | `Effect.fail`、`AudioManager.endRun` | 低 |
 | 开始一局 | 拔刀声：梳状滤波扫频的刮擦 + 钢的泛音 + 低频 | `Effect.enter` | 低 |
-| 结算 | 印章落下、分数滚动的 tick、新纪录三音铃 | `Effect.stamp`、`.tick`、`.best` | 低 |
+| 按钮 | 新闻报时 pip 式：清脆开关声 + 左右微失谐的 C6 正弦 pip + 低频木质感 + 小板式混响；返回键是同一个 pip 下行四度 | `Effect.ui`、`Effect.back` | 低 |
+| 结算 | 印章：反向镲 + 上扫噪声蓄力 0.22 秒后砸下（定音鼓 + 铜管弦乐和弦 + 拍手；通关大三和弦带镲和钟琴，失败低沉小三和弦）；分数滚动是逐级升高的 pip；新纪录是钟琴分解和弦 + 铜管 | `Effect.stamp(cleared:)`、`.tick(rung:)`、`.best` | 低 |
 | 节拍时钟 | 画面每一帧都读同一个时钟，动效和音乐对齐；每局从第 1 小节开始 | `Rhythm/BeatClock.swift`，`AudioManager.beatPosition(at:)` | 高：画面动效和音符量化全靠它 |
 
 行为：`ambient` 模式，不会打断用户自己在放的音乐；别的 App 在放歌时自动静音背景音乐只留音效；切后台暂停，回来重新开始。

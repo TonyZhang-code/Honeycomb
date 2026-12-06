@@ -534,6 +534,131 @@ public struct SoundDesign {
         }
     }
 
+    // MARK: Broadcast instruments
+
+    /// A pip: a sine struck clean and let go fast, with a trace of the octave
+    /// so it carries on a phone speaker. A news bulletin's time signal is the
+    /// purest version of this; a hint of upward glide keeps it from sounding
+    /// like a test tone.
+    private func pipVoice(frequency f: Double, decay: Double, glide: Double = 0.012) -> (Double) -> Double {
+        { t in
+            // Integral of a pitch that starts `glide` low and settles in 8 ms.
+            let phase = f * (t - glide * 0.008 * (1 - exp(-t / 0.008)))
+            let env = min(1, t / 0.0012) * exp(-t / decay)
+            return (sin(2 * .pi * phase) + 0.1 * sin(4 * .pi * phase)) * env
+        }
+    }
+
+    /// Brass the way a synth section plays it: saws whose filter opens a
+    /// moment after the note starts, and whose pitch scoops up into the
+    /// note from a little flat, with a breath of air on the front.
+    private func brassVoice(midis: [Int], length: Double, brightness: Double = 3000,
+                            sustain: Double = 0.7, seed: UInt64 = 0xB4A55) -> (Double) -> Double {
+        var rates: [Double] = []
+        for midi in midis {
+            rates.append(frequency(midi) * pow(2, -6.0 / 1200))
+            rates.append(frequency(midi) * pow(2, 6.0 / 1200))
+        }
+        let voices = rates.count
+        let saw = Wavetable.saw
+        let filter = SVF(sampleRate: sampleRate)
+        let air = SVF(sampleRate: sampleRate)
+        var noise = NoiseSource(seed: seed)
+        return { t in
+            // Integral of a pitch that starts 1.2 % flat and settles in 30 ms.
+            let warped = t - 0.012 * 0.03 * (1 - exp(-t / 0.03))
+            var sum = 0.0
+            var v = 0
+            while v < voices {
+                sum += saw.value(atPhase: rates[v] * warped + Double(v) * 0.37)
+                v += 1
+            }
+            let gate = t < length ? 1 : max(0, 1 - (t - length) / 0.09)
+            let env = (1 - exp(-t / 0.014)) * (sustain + (1 - sustain) * exp(-t / 0.12)) * gate
+            let open = (1 - exp(-t / 0.022)) * (0.5 + 0.5 * exp(-t / 0.25))
+            let body = filter.lowPass(sum / Double(voices), cutoff: 320 + brightness * open, q: 1.1)
+            let breath = air.highPass(noise.next(), cutoff: 3000) * exp(-t / 0.02) * 0.06
+            return (body + breath) * env
+        }
+    }
+
+    /// A timpani: the drum's inharmonic modes, the pitch settling as the
+    /// head relaxes, and the felt of the stick.
+    private func timpaniVoice(midi: Int, decay: Double = 0.9, seed: UInt64) -> (Double) -> Double {
+        let f = frequency(midi)
+        let modes: [(ratio: Double, gain: Double, decay: Double)] = [
+            (1, 1, 1), (1.504, 0.5, 0.6), (1.742, 0.35, 0.5), (2.0, 0.25, 0.4), (2.245, 0.15, 0.3),
+        ]
+        var noise = NoiseSource(seed: seed)
+        let felt = SVF(sampleRate: sampleRate)
+        return { t in
+            let bend = 1 + 0.025 * exp(-t / 0.05)
+            var sum = 0.0
+            for mode in modes {
+                sum += sin(2 * .pi * f * mode.ratio * bend * t) * mode.gain * exp(-t / (decay * mode.decay))
+            }
+            let stick = felt.bandPass(noise.next(), cutoff: 850, q: 0.8) * exp(-t / 0.01) * 0.7
+            return sum * min(1, t / 0.002) * 0.6 + stick
+        }
+    }
+
+    /// A glockenspiel bar: a bright strike and the bar's own stretched
+    /// partials, the high ones dying first. Partials past the top of the
+    /// sample rate are left out rather than folded back down.
+    private func glockVoice(midi: Int, decay: Double = 0.9) -> (Double) -> Double {
+        let f = frequency(midi)
+        let limit = sampleRate * 0.45
+        let partials = [(1.0, 1.0, 1.0), (2.756, 0.3, 0.32), (5.404, 0.12, 0.14), (8.933, 0.05, 0.07)]
+            .filter { f * $0.0 < limit }
+        return { t in
+            var sum = 0.0
+            for p in partials { sum += sin(2 * .pi * f * p.0 * t) * p.1 * exp(-t / (decay * p.2)) }
+            return sum * min(1, t / 0.0006)
+        }
+    }
+
+    /// A one-shot built in stereo: each layer has its place in the field,
+    /// and all of them share one room.
+    private struct Wide {
+        var mix: StereoTrack
+        var send: Track
+        let seconds: Double
+        let sampleRate: Double
+
+        init(seconds: Double, sampleRate: Double) {
+            self.seconds = seconds
+            self.sampleRate = sampleRate
+            mix = StereoTrack(seconds: seconds, sampleRate: sampleRate)
+            send = Track(seconds: seconds, sampleRate: sampleRate)
+        }
+
+        mutating func add(at start: Double, duration: Double, gain: Double = 1, pan: Double = 0,
+                          send amount: Double = 1, _ voice: (Double) -> Double) {
+            var dry = Track(seconds: seconds, sampleRate: sampleRate)
+            dry.add(at: start, duration: duration, gain: gain, voice)
+            mix.add(dry, pan: pan)
+            if amount > 0 { send.mix(dry, gain: amount) }
+        }
+
+        mutating func place(_ sound: [Float], at start: Double, gain: Double = 1, pan: Double = 0,
+                            send amount: Double = 1) {
+            var dry = Track(seconds: seconds, sampleRate: sampleRate)
+            dry.place(sound, at: start, gain: gain)
+            mix.add(dry, pan: pan)
+            if amount > 0 { send.mix(dry, gain: amount) }
+        }
+
+        func finished(_ reverb: Reverb, wet: Double, peak: Double) -> [[Float]] {
+            var out = mix
+            out.addReverb(of: send, reverb, send: wet)
+            out.normalize(to: peak)
+            out.fadeOut(seconds: 0.012)
+            return [out.left.samples, out.right.samples]
+        }
+    }
+
+    private func wide(_ seconds: Double) -> Wide { Wide(seconds: seconds, sampleRate: sampleRate) }
+
     // MARK: Effects
 
     /// Everything the player can trigger.
@@ -546,7 +671,8 @@ public struct SoundDesign {
         case land
         /// A cluster breaking: the impact, at once. `chain` 1 is a plain clear.
         case clear(chain: Int)
-        /// The chord stab that answers a clear on the next sixteenth.
+        /// The score landing: brass and a glockenspiel run from the chord
+        /// that is sounding, on the next sixteenth.
         case stab(chain: Int, chord: Int)
         /// A crash, on a big cluster.
         case whoosh
@@ -560,13 +686,29 @@ public struct SoundDesign {
         case enter
         /// Stepping back out of a screen.
         case back
-        /// One step of the score counting up on the results screen.
-        case tick
-        /// The verdict landing on the results screen.
-        case stamp
+        /// One step of the score counting up on the results screen; the
+        /// rung climbs as the count does.
+        case tick(rung: Int)
+        /// The verdict landing on the results screen. Its swell starts
+        /// `stampLead` seconds before the hit.
+        case stamp(cleared: Bool)
         /// A new best.
         case best
+
+        /// Wide sounds are rendered in stereo and play from the middle;
+        /// the rest are mono and panned to where they happen on the board.
+        public var isWide: Bool {
+            switch self {
+            case .tap, .turn, .land, .clear, .lapse: return false
+            default:                                  return true
+            }
+        }
     }
+
+    /// Rungs of the results count-up.
+    public static let tickRungs = 8
+    /// How long the stamp's swell runs before the hit.
+    public static let stampLead = 0.22
 
     /// The sounds the first touch needs, rendered before anything else.
     public static var essentialEffects: [Effect] {
@@ -580,41 +722,48 @@ public struct SoundDesign {
         for chain in 1...maxChainVoicing {
             for chord in MusicTheory.progression.indices { effects.append(.stab(chain: chain, chord: chord)) }
         }
-        effects += [.whoosh, .lapse, .levelCleared, .fail, .tick, .stamp, .best]
+        effects += [.whoosh, .lapse, .levelCleared, .fail, .stamp(cleared: true), .stamp(cleared: false), .best]
+        effects += (0..<tickRungs).map { .tick(rung: $0) }
         return effects
     }
 
     /// Every effect the game uses, for loading up front.
     public static var allEffects: [Effect] { essentialEffects + secondaryEffects }
 
-    public func render(_ effect: Effect) -> [Float] {
-        var track: Track
+    /// One channel for a mono effect, two (left, right) for a wide one.
+    public func render(_ effect: Effect) -> [[Float]] {
         switch effect {
-        case .tap:                      track = renderTap()
-        case .turn(let note):           track = renderTurn(note: note)
-        case .land:                     track = renderLand()
-        case .clear(let chain):         track = renderClear(chain: chain)
-        case let .stab(chain, chord):   track = renderStab(chain: chain, chord: chord)
-        case .whoosh:                   track = renderCrash()
-        case .lapse:                    track = renderLapse()
-        case .levelCleared:             track = renderLevelCleared()
-        case .fail:                     track = renderFail()
-        case .ui:                       track = renderUI()
-        case .enter:                    track = renderEnter()
-        case .back:                     track = renderBack()
-        case .tick:                     track = renderTick()
-        case .stamp:                    track = renderStamp()
-        case .best:                     track = renderBest()
+        case .tap:                      return mono(renderTap())
+        case .turn(let note):           return mono(renderTurn(note: note))
+        case .land:                     return mono(renderLand())
+        case .clear(let chain):         return mono(renderClear(chain: chain))
+        case .lapse:                    return mono(renderLapse())
+        case let .stab(chain, chord):   return renderStab(chain: chain, chord: chord)
+        case .whoosh:                   return renderCrash()
+        case .levelCleared:             return renderLevelCleared()
+        case .fail:                     return renderFail()
+        case .ui:                       return renderUI()
+        case .enter:                    return renderEnter()
+        case .back:                     return renderBack()
+        case .tick(let rung):           return renderTick(rung: rung)
+        case .stamp(let cleared):       return renderStamp(cleared: cleared)
+        case .best:                     return renderBest()
         }
-        track.fadeOut(seconds: 0.01)
-        return track.samples
     }
 
-    /// Mixes a room into a one-shot.
+    private func mono(_ track: Track) -> [[Float]] {
+        var track = track
+        track.fadeOut(seconds: 0.01)
+        return [track.samples]
+    }
+
+    /// Mixes a room into a mono one-shot.
     private func room(_ track: inout Track, _ reverb: Reverb, wet: Double) {
         let tail = track.reverberated(reverb)
         track.mix(tail, gain: wet)
     }
+
+    // MARK: Board sounds (mono, panned)
 
     /// A woodblock: two resonators that do not line up, struck by a sliver
     /// of noise. Pure transient — the timing of the tap, not its pitch.
@@ -660,51 +809,32 @@ public struct SoundDesign {
         return track
     }
 
-    /// The break: a boom, a snap of hands, and on longer chains a sizzle of
-    /// metal. Instant, so the clear is felt on the frame it happens.
+    /// The break, on the frame it happens: a crisp edge, a low boom that
+    /// drops in pitch, a snap of hands, and on longer chains a sizzle of
+    /// metal. The tune comes a sixteenth later, with the stab.
     private func renderClear(chain: Int) -> Track {
         let level = min(max(chain, 1), Self.maxChainVoicing)
         var track = Track(seconds: 0.6, sampleRate: sampleRate)
+        var edgeNoise = NoiseSource(seed: 0xC1E0)
+        let edge = SVF(sampleRate: sampleRate)
+        track.add(at: 0, duration: 0.002, gain: 0.55) { t in
+            edge.highPass(edgeNoise.next(), cutoff: 5000) * (1 - t / 0.002)
+        }
         track.add(at: 0, duration: 0.45, gain: 1,
-                  boomVoice(from: 210, to: 52, decay: 0.12 + 0.015 * Double(level)))
+                  boomVoice(from: 200, to: 50, decay: 0.1 + 0.014 * Double(level)))
         var noise = NoiseSource(seed: 0xC1EA)
         let band = SVF(sampleRate: sampleRate)
-        track.add(at: 0, duration: 0.2, gain: 0.8) { t in
+        track.add(at: 0, duration: 0.2, gain: 0.75) { t in
             var env = exp(-t / 0.003)
-            if t >= 0.007 { env = max(env, exp(-(t - 0.007) / 0.045) * 0.7) }
-            return band.bandPass(noise.next(), cutoff: 1700, q: 1.1) * env * 2
+            if t >= 0.007 { env = max(env, exp(-(t - 0.007) / 0.04) * 0.7) }
+            return band.bandPass(noise.next(), cutoff: 1900, q: 1.2) * env * 2
         }
-        if level >= 3 {
-            track.add(at: 0, duration: 0.2, gain: 0.15 + 0.05 * Double(level),
-                      metalVoice(decay: 0.06, pitch: 2.2, seed: 0x5122))
+        if level >= 2 {
+            track.add(at: 0, duration: 0.2, gain: 0.1 + 0.05 * Double(level),
+                      metalVoice(decay: 0.05 + 0.01 * Double(level), pitch: 2.2, seed: 0x5122))
         }
-        room(&track, Reverb(room: 0.45, damping: 0.5), wet: 0.6)
+        room(&track, Reverb(room: 0.4, damping: 0.5), wet: 0.45)
         track.normalize(to: min(0.85, 0.6 + 0.04 * Double(level)))
-        return track
-    }
-
-    /// The chord under the clear, as a supersaw stab, climbing one inversion
-    /// per chain link — the Puyo-style rise, inside the song's harmony.
-    private func renderStab(chain: Int, chord: Int) -> Track {
-        let level = min(max(chain, 1), Self.maxChainVoicing)
-        let ladder = MusicTheory.ladder(chord: chord, from: 60, count: 12)
-        var voicing = (0..<4).map { ladder[min(ladder.count - 1, level - 1 + $0)] }
-        if level >= 3 { voicing.append(MusicTheory.roots[chord % MusicTheory.roots.count] + 12) }
-        let length = 0.15 + 0.02 * Double(level)
-
-        var track = Track(seconds: 1.15, sampleRate: sampleRate)
-        track.add(at: 0, duration: length + 0.16, gain: 0.32, supersawVoice(midis: voicing, length: length))
-        track.add(at: 0, duration: 0.6, gain: 0.22, bellVoice(midi: voicing[3] + 12, decay: 0.22))
-        room(&track, Reverb(room: 0.72, damping: 0.4), wet: 1.1)
-        track.normalize(to: min(0.75, 0.52 + 0.03 * Double(level)))
-        return track
-    }
-
-    private func renderCrash() -> Track {
-        var track = Track(seconds: 1.6, sampleRate: sampleRate)
-        track.add(at: 0, duration: 1.6, metalVoice(decay: 0.7, pitch: 3.1, seed: 0xC7A6))
-        room(&track, Reverb(room: 0.6, damping: 0.5), wet: 0.6)
-        track.normalize(to: 0.36)
         return track
     }
 
@@ -721,44 +851,85 @@ public struct SoundDesign {
         return track
     }
 
-    /// The stage won: IV, V, then a long I — F, G, C — stabbed in the
-    /// rhythm "da . . da . . daaa", with a crash and a run of bells over the
-    /// last chord. The loop never resolves; this does.
-    private func renderLevelCleared() -> Track {
-        var track = Track(seconds: 3.4, sampleRate: sampleRate)
-        let hits: [(Double, [Int], Double)] = [
-            (0, [65, 69, 72, 76], 0.16),
-            (3 * step, [67, 71, 74, 77], 0.16),
-            (6 * step, [60, 64, 67, 72, 74, 79], 1.5),
+    // MARK: Score and ceremony (stereo)
+
+    /// The score landing, in the manner of a news headline sting: a brass
+    /// stab of the chord that is sounding, a glockenspiel running up through
+    /// it from left to right, a felt-low root under it, all in a hall. Each
+    /// chain link voices the brass a step higher and adds a bar to the run.
+    private func renderStab(chain: Int, chord: Int) -> [[Float]] {
+        let level = min(max(chain, 1), Self.maxChainVoicing)
+        let ladder = MusicTheory.ladder(chord: chord, from: 60, count: 12)
+        var voicing = (0..<4).map { ladder[min(ladder.count - 1, level - 1 + $0)] }
+        if level >= 3 { voicing.append(MusicTheory.roots[chord % MusicTheory.roots.count] + 12) }
+        let length = 0.11 + 0.015 * Double(level)
+
+        var sound = wide(1.3)
+        sound.add(at: 0, duration: 0.012, gain: 0.3, send: 0.2,
+                  knockVoice(partials: [(3100, 30, 1), (5200, 25, 0.4)], burst: 0.0008, seed: 0x57AB))
+        sound.add(at: 0, duration: length + 0.12, gain: 0.55, brassVoice(midis: voicing, length: length))
+        let root = frequency(MusicTheory.roots[chord % MusicTheory.roots.count] + 12)
+        sound.add(at: 0, duration: 0.2, gain: 0.45, send: 0) { t in
+            sin(2 * .pi * root * t) * min(1, t / 0.003) * exp(-t / 0.08)
+        }
+        let run = MusicTheory.ladder(chord: chord, from: 74 + 2 * (level - 1), count: 2 + min(level, 4))
+        let pans = [-0.45, 0.45, -0.2, 0.2, 0.05, -0.05]
+        for (i, note) in run.enumerated() {
+            sound.add(at: 0.012 + Double(i) * 0.026, duration: 0.9, gain: 0.32 - 0.02 * Double(i),
+                      pan: pans[i % pans.count], glockVoice(midi: note, decay: 0.6))
+        }
+        return sound.finished(Reverb(room: 0.74, damping: 0.4), wet: 0.85,
+                              peak: min(0.78, 0.55 + 0.035 * Double(level)))
+    }
+
+    private func renderCrash() -> [[Float]] {
+        var sound = wide(1.6)
+        sound.add(at: 0, duration: 1.6, pan: -0.15, metalVoice(decay: 0.7, pitch: 3.1, seed: 0xC7A6))
+        sound.add(at: 0.004, duration: 1.6, gain: 0.8, pan: 0.2, metalVoice(decay: 0.6, pitch: 3.3, seed: 0xC7A7))
+        return sound.finished(Reverb(room: 0.6, damping: 0.5), wet: 0.6, peak: 0.36)
+    }
+
+    /// The stage won: IV, V, then a long I — F, G, C — as brass hits on
+    /// timpani in the rhythm "da . . da . . daaa", with a crash and a
+    /// glockenspiel climbing over the last chord. The loop never resolves;
+    /// this does.
+    private func renderLevelCleared() -> [[Float]] {
+        var sound = wide(3.4)
+        let hits: [(start: Double, notes: [Int], timpani: Int, length: Double)] = [
+            (0, [65, 69, 72, 77], 41, 0.16),
+            (3 * step, [67, 71, 74, 79], 43, 0.16),
+            (6 * step, [60, 64, 67, 72, 76], 36, 1.4),
         ]
-        for (start, notes, length) in hits {
-            let long = length > 1
-            track.add(at: start, duration: length + 0.16, gain: long ? 0.24 : 0.3,
-                      supersawVoice(midis: notes, length: length, sustain: long ? 0.75 : 0.5,
-                                    brightness: long ? 4200 : 5200, closing: long ? 0.5 : 0.09))
-            track.add(at: start, duration: 0.45, gain: 0.9, boomVoice(from: 200, to: 50, decay: 0.16))
+        for (i, hit) in hits.enumerated() {
+            let long = hit.length > 1
+            sound.add(at: hit.start, duration: hit.length + 0.12, gain: long ? 0.5 : 0.55,
+                      brassVoice(midis: hit.notes, length: hit.length, brightness: long ? 2600 : 3200,
+                                 sustain: long ? 0.8 : 0.6, seed: UInt64(0xFA0 + i)))
+            sound.add(at: hit.start, duration: 1.2, gain: 0.7,
+                      timpaniVoice(midi: hit.timpani, decay: long ? 1.0 : 0.5, seed: UInt64(0xFA5 + i)))
         }
-        track.add(at: 0, duration: 1.2, gain: 0.35, metalVoice(decay: 0.5, pitch: 3.1, seed: 0xFA1))
-        track.add(at: 6 * step, duration: 1.8, gain: 0.45, metalVoice(decay: 0.9, pitch: 3.1, seed: 0xFA2))
+        sound.add(at: 6 * step, duration: hits[2].length + 0.4, gain: 0.25,
+                  supersawVoice(midis: [48, 55, 64, 67], length: hits[2].length, sustain: 0.8,
+                                brightness: 1800, closing: 0.6))
+        sound.add(at: 6 * step, duration: 1.8, gain: 0.4, pan: 0.15, metalVoice(decay: 0.9, pitch: 3.1, seed: 0xFA2))
+        let pans = [-0.5, -0.25, 0, 0.25, 0.5, 0.3, -0.3]
         for (i, midi) in [72, 76, 79, 84, 88, 91, 96].enumerated() {
-            track.add(at: 6 * step + Double(i + 1) * step, duration: 0.9, gain: 0.2,
-                      bellVoice(midi: midi, decay: 0.4))
+            sound.add(at: 6 * step + Double(i + 1) * 0.055, duration: 1.0, gain: 0.26,
+                      pan: pans[i], glockVoice(midi: midi, decay: 0.7))
         }
-        room(&track, Reverb(room: 0.82, damping: 0.4), wet: 1.2)
-        track.normalize(to: 0.8)
-        return track
+        return sound.finished(Reverb(room: 0.82, damping: 0.4), wet: 1.0, peak: 0.8)
     }
 
     /// The run lost: a chord powering down — pitch and filter falling
-    /// together — over a dull thud. (The music itself tape-stops; see
-    /// `AudioManager`.)
-    private func renderFail() -> Track {
-        var track = Track(seconds: 1.9, sampleRate: sampleRate)
+    /// together — over a dull thud and a low drum. (The music itself
+    /// tape-stops; see `AudioManager`.)
+    private func renderFail() -> [[Float]] {
+        var sound = wide(1.9)
         let saw = Wavetable.saw
         for (i, midi) in [57, 60, 64].enumerated() {
             let f0 = frequency(midi) * (1 + 0.004 * Double(i))
             let filter = SVF(sampleRate: sampleRate)
-            track.add(at: 0, duration: 1.3, gain: 0.3) { t in
+            sound.add(at: 0, duration: 1.3, gain: 0.3, pan: Double(i - 1) * 0.35) { t in
                 let k = log(0.42) / 0.9
                 let phase = t < 0.9 ? f0 * (exp(k * t) - 1) / k
                                     : f0 * (exp(k * 0.9) - 1) / k + f0 * 0.42 * (t - 0.9)
@@ -767,96 +938,133 @@ public struct SoundDesign {
                 return filter.lowPass(saw.value(atPhase: phase), cutoff: cutoff, q: 1.4) * env
             }
         }
-        track.add(at: 0, duration: 0.6, gain: 0.8, boomVoice(from: 140, to: 38, decay: 0.28))
-        room(&track, Reverb(room: 0.7, damping: 0.5), wet: 0.8)
-        track.normalize(to: 0.62)
-        return track
+        sound.add(at: 0, duration: 0.6, gain: 0.7, send: 0.4, boomVoice(from: 140, to: 38, decay: 0.28))
+        sound.add(at: 0, duration: 1.2, gain: 0.5, timpaniVoice(midi: 33, decay: 0.9, seed: 0xFA11))
+        return sound.finished(Reverb(room: 0.7, damping: 0.5), wet: 0.8, peak: 0.62)
     }
 
-    /// A menu tick: a bright knock with a whisper of pitch, in a small room.
-    private func renderUI() -> Track {
-        var track = Track(seconds: 0.18, sampleRate: sampleRate)
-        track.add(at: 0, duration: 0.12, knockVoice(partials: [(2300, 90, 1), (3900, 60, 0.4)],
-                                                     burst: 0.001, seed: 0x11C7))
-        track.add(at: 0, duration: 0.06, gain: 0.08) { t in
-            sin(2 * .pi * 1568 * t) * exp(-t / 0.012)
+    // MARK: Interface (stereo)
+
+    /// A button: the click of a good switch, a tuned pip (C6, a whisker
+    /// under the time signal's 1 kHz) doubled a few cents apart left and
+    /// right so it shimmers, a little low knock for weight, and a small
+    /// bright plate. Crisp and expensive rather than beepy.
+    private func renderUI() -> [[Float]] {
+        var sound = wide(0.36)
+        sound.add(at: 0, duration: 0.01, gain: 0.55, send: 0.3,
+                  knockVoice(partials: [(4600, 22, 1), (7200, 18, 0.35)], burst: 0.0006, seed: 0x11C7))
+        sound.add(at: 0.002, duration: 0.2, gain: 0.32, pan: -0.45, pipVoice(frequency: 1046.5, decay: 0.035))
+        sound.add(at: 0.002, duration: 0.2, gain: 0.32, pan: 0.45, pipVoice(frequency: 1046.5 * 1.003, decay: 0.035))
+        sound.add(at: 0, duration: 0.05, gain: 0.35, send: 0.2) { t in
+            sin(2 * .pi * 240 * t) * min(1, t / 0.001) * exp(-t / 0.011)
         }
-        room(&track, Reverb(room: 0.35, damping: 0.6), wet: 0.5)
-        track.normalize(to: 0.3)
-        return track
+        return sound.finished(Reverb(room: 0.4, damping: 0.55), wet: 0.42, peak: 0.34)
+    }
+
+    /// Backing out: the same pip, answered a fourth lower — the button sound
+    /// said in reverse.
+    private func renderBack() -> [[Float]] {
+        var sound = wide(0.4)
+        sound.add(at: 0, duration: 0.01, gain: 0.45, send: 0.3,
+                  knockVoice(partials: [(3800, 22, 1)], burst: 0.0006, seed: 0xBAC4))
+        sound.add(at: 0.002, duration: 0.15, gain: 0.3, pan: 0.25, pipVoice(frequency: 1046.5, decay: 0.025, glide: 0))
+        sound.add(at: 0.055, duration: 0.2, gain: 0.3, pan: -0.25, pipVoice(frequency: 784, decay: 0.04, glide: -0.01))
+        sound.add(at: 0, duration: 0.05, gain: 0.3, send: 0.2) { t in
+            sin(2 * .pi * 200 * t) * min(1, t / 0.001) * exp(-t / 0.011)
+        }
+        return sound.finished(Reverb(room: 0.38, damping: 0.55), wet: 0.3, peak: 0.28)
     }
 
     /// Starting a run: a blade leaving its scabbard. Noise rings up through
-    /// a sweeping comb — the scrape — a struck steel partial rings on top,
-    /// and a low thump gives it weight. Then a hall.
-    private func renderEnter() -> Track {
-        var track = Track(seconds: 1.3, sampleRate: sampleRate)
+    /// a sweeping comb — the scrape — struck steel rings on top, spread
+    /// across the field, and a low thump gives it weight. Then a hall.
+    private func renderEnter() -> [[Float]] {
+        var sound = wide(1.3)
         let scrape = scrapeVoice(from: 650, to: 5200, over: 0.17, feedback: 0.88, seed: 0x5B1AD3)
-        track.add(at: 0, duration: 0.45, gain: 1) { t in
+        sound.add(at: 0, duration: 0.45, gain: 1, pan: -0.15) { t in
             scrape(t) * Envelope.strike(t, attack: 0.004, decay: 0.11)
         }
         let partials: [(ratio: Double, gain: Double, decay: Double)] = [
             (1, 0.4, 0.55), (2.76, 0.25, 0.38), (5.4, 0.13, 0.22), (8.93, 0.07, 0.12),
         ]
         let fundamental = frequency(86)
-        for p in partials {
-            for detune in [1.0, 1.003] {
-                track.add(at: 0.07, duration: 1.0, gain: p.gain * 0.5) { t in
+        let limit = sampleRate * 0.45
+        for p in partials where fundamental * p.ratio * 1.003 < limit {
+            for (detune, pan) in [(1.0, -0.4), (1.003, 0.4)] {
+                sound.add(at: 0.07, duration: 1.0, gain: p.gain * 0.5, pan: pan) { t in
                     sin(2 * .pi * fundamental * p.ratio * detune * t)
                         * Envelope.strike(t, attack: 0.0008, decay: p.decay)
                 }
             }
         }
-        track.add(at: 0, duration: 0.4, gain: 0.45, boomVoice(from: 160, to: 55, decay: 0.1))
-        room(&track, Reverb(room: 0.78, damping: 0.3), wet: 1)
-        track.normalize(to: 0.75)
-        return track
+        sound.add(at: 0, duration: 0.4, gain: 0.45, send: 0.3, boomVoice(from: 160, to: 55, decay: 0.1))
+        return sound.finished(Reverb(room: 0.78, damping: 0.3), wet: 1, peak: 0.75)
     }
 
-    /// Backing out: the same gesture reversed and small — the blade sliding
-    /// home.
-    private func renderBack() -> Track {
-        var track = Track(seconds: 0.42, sampleRate: sampleRate)
-        let scrape = scrapeVoice(from: 3800, to: 600, over: 0.1, feedback: 0.8, seed: 0xBAC4)
-        track.add(at: 0, duration: 0.25) { t in
-            scrape(t) * Envelope.strike(t, attack: 0.003, decay: 0.06)
+    /// One step of the count-up: a short pip climbing the pentatonic, so the
+    /// score rises in pitch as it rises in number, like a ticker.
+    private func renderTick(rung: Int) -> [[Float]] {
+        let notes = [84, 86, 88, 91, 93, 96, 98, 100]
+        let midi = notes[min(max(rung, 0), notes.count - 1)]
+        var sound = wide(0.16)
+        sound.add(at: 0, duration: 0.006, gain: 0.35, send: 0.2,
+                  knockVoice(partials: [(5200, 20, 1)], burst: 0.0005, seed: 0x71C))
+        sound.add(at: 0.001, duration: 0.12, gain: 0.4, pipVoice(frequency: frequency(midi), decay: 0.018, glide: 0))
+        return sound.finished(Reverb(room: 0.3, damping: 0.6), wet: 0.25, peak: 0.2 + 0.01 * Double(rung))
+    }
+
+    /// The verdict: a reversed cymbal and a rising rush pull into the hit,
+    /// `stampLead` seconds in — timpani, sub, a brass-and-strings chord and
+    /// a snap of hands, in a hall. A win lands on a bright major chord with a
+    /// crash and a glint of glockenspiel; a loss on a dark low minor.
+    private func renderStamp(cleared: Bool) -> [[Float]] {
+        let hit = Self.stampLead
+        var sound = wide(hit + 2.0)
+
+        // The swell: a cymbal played backwards, and noise sweeping up.
+        let cymbal = oneShot(0.6, metalVoice(decay: 0.25, pitch: 3.1, seed: 0x57A0))
+        let lead = Int(hit * sampleRate)
+        let swell = Array(cymbal.reversed().suffix(lead))
+        sound.place(swell, at: 0, gain: 0.5, pan: -0.2)
+        var noise = NoiseSource(seed: 0x57A1)
+        let sweep = SVF(sampleRate: sampleRate)
+        sound.add(at: 0, duration: hit, gain: 0.35, pan: 0.2) { t in
+            let p = t / hit
+            return sweep.bandPass(noise.next(), cutoff: 700 * pow(9, p), q: 1.5) * p * p * p
         }
-        track.add(at: 0.07, duration: 0.15, gain: 0.6,
-                  knockVoice(partials: [(420, 30, 1), (980, 25, 0.3)], burst: 0.002, seed: 0xBAC5))
-        room(&track, Reverb(room: 0.4, damping: 0.6), wet: 0.5)
-        track.normalize(to: 0.3)
-        return track
-    }
 
-    private func renderTick() -> Track {
-        var track = Track(seconds: 0.05, sampleRate: sampleRate)
-        track.add(at: 0, duration: 0.05, knockVoice(partials: [(3400, 25, 1)], burst: 0.0006, seed: 0x71C))
-        track.normalize(to: 0.22)
-        return track
-    }
-
-    /// The verdict landing: boom, hands and a flash of metal, in a hall.
-    private func renderStamp() -> Track {
-        var track = Track(seconds: 1.0, sampleRate: sampleRate)
-        track.add(at: 0, duration: 0.6, boomVoice(from: 180, to: 45, decay: 0.22))
-        track.add(at: 0, duration: 0.4, gain: 0.7, clapVoice(seed: 0x57A))
-        track.add(at: 0, duration: 0.3, gain: 0.3, metalVoice(decay: 0.08, pitch: 2.4, seed: 0x57B))
-        room(&track, Reverb(room: 0.65, damping: 0.45), wet: 0.8)
-        track.normalize(to: 0.7)
-        return track
-    }
-
-    /// A new best: three bells climbing E–G–C, the resolution in miniature.
-    private func renderBest() -> Track {
-        var track = Track(seconds: 1.4, sampleRate: sampleRate)
-        for (i, midi) in [88, 91, 96].enumerated() {
-            track.add(at: Double(i) * step, duration: 1.0, gain: 0.5, bellVoice(midi: midi, decay: 0.4))
+        // The hit.
+        let chord = cleared ? [60, 64, 67, 72, 76] : [45, 52, 57, 60, 64]
+        sound.add(at: hit, duration: 1.4, gain: 0.8, timpaniVoice(midi: cleared ? 43 : 40, decay: 0.8, seed: 0x57A2))
+        sound.add(at: hit, duration: 0.6, gain: 0.8, send: 0.3,
+                  boomVoice(from: 170, to: 42, decay: cleared ? 0.2 : 0.3))
+        sound.add(at: hit, duration: 0.5, gain: cleared ? 0.6 : 0.5,
+                  brassVoice(midis: chord, length: 0.32, brightness: cleared ? 3400 : 1500, sustain: 0.55))
+        sound.add(at: hit, duration: 0.7, gain: 0.25,
+                  supersawVoice(midis: chord, length: 0.45, sustain: 0.6,
+                                brightness: cleared ? 3000 : 1200, closing: 0.2))
+        sound.add(at: hit, duration: 0.4, gain: 0.55, clapVoice(seed: 0x57A3))
+        if cleared {
+            sound.add(at: hit, duration: 1.6, gain: 0.4, pan: 0.2, metalVoice(decay: 0.7, pitch: 3.1, seed: 0x57A4))
+            for (i, midi) in [88, 91, 96].enumerated() {
+                sound.add(at: hit + 0.02 + Double(i) * 0.03, duration: 1.0, gain: 0.22,
+                          pan: [-0.4, 0.4, 0][i], glockVoice(midi: midi, decay: 0.7))
+            }
         }
-        let string = PluckedString(frequency: frequency(100), sampleRate: sampleRate, brightness: 0.8,
-                                   sustain: 0.6, seed: 0xBE57)
-        track.add(at: 2 * step, duration: 0.6, gain: 0.3) { _ in string.next() }
-        room(&track, Reverb(room: 0.8, damping: 0.35), wet: 1)
-        track.normalize(to: 0.5)
-        return track
+        return sound.finished(Reverb(room: 0.82, damping: 0.42), wet: 0.95, peak: 0.75)
+    }
+
+    /// A new best: the headline chime — a glockenspiel spelling out C major
+    /// up through two octaves from side to side, over a soft brass swell.
+    private func renderBest() -> [[Float]] {
+        var sound = wide(1.8)
+        sound.add(at: 0, duration: 0.7, gain: 0.3,
+                  brassVoice(midis: [60, 67, 72, 76], length: 0.5, brightness: 1800, sustain: 0.85))
+        let pans = [-0.5, 0.5, -0.25, 0.25, 0]
+        for (i, midi) in [84, 88, 91, 96, 100].enumerated() {
+            sound.add(at: Double(i) * 0.06, duration: 1.2, gain: 0.34, pan: pans[i], glockVoice(midi: midi, decay: 0.8))
+        }
+        sound.add(at: 0.3, duration: 0.5, gain: 0.18, pipVoice(frequency: frequency(108), decay: 0.08, glide: 0))
+        return sound.finished(Reverb(room: 0.8, damping: 0.35), wet: 1.0, peak: 0.55)
     }
 }

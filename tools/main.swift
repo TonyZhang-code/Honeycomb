@@ -43,8 +43,8 @@ func name(_ effect: SoundDesign.Effect) -> String? {
     case .ui:                    return "sfx-ui"
     case .enter:                 return "sfx-enter"
     case .back:                  return "sfx-back"
-    case .tick:                  return "sfx-tick"
-    case .stamp:                 return "sfx-stamp"
+    case .tick(let rung):        return rung == 0 || rung == SoundDesign.tickRungs - 1 ? "sfx-tick-\(rung)" : nil
+    case .stamp(let cleared):    return cleared ? "sfx-stamp-clear" : "sfx-stamp-fail"
     case .best:                  return "sfx-best"
     }
 }
@@ -62,12 +62,13 @@ for layer in SoundDesign.Layer.allCases {
     try writeWAV(left: stem.left, right: stem.right, sampleRate: rate,
                  to: out.appendingPathComponent("music-\(layer).wav"))
 }
-var effects: [SoundDesign.Effect: [Float]] = [:]
+var effects: [SoundDesign.Effect: [[Float]]] = [:]
 for effect in SoundDesign.allEffects {
-    let samples = design.render(effect)
-    effects[effect] = samples
+    let channels = design.render(effect)
+    effects[effect] = channels
     if let file = name(effect) {
-        try writeWAV(left: samples, right: samples, sampleRate: rate, to: out.appendingPathComponent(file + ".wav"))
+        try writeWAV(left: channels[0], right: channels.last!, sampleRate: rate,
+                     to: out.appendingPathComponent(file + ".wav"))
     }
 }
 
@@ -81,13 +82,17 @@ struct Mix {
         right = left
     }
 
-    mutating func drop(_ samples: [Float], at seconds: Double, gain: Float = 1, pan: Float = 0) {
+    /// Mono sounds are panned, as the game pans them; wide ones keep their
+    /// own stereo picture.
+    mutating func drop(_ channels: [[Float]], at seconds: Double, gain: Float = 1, pan: Float = 0) {
         let start = Int(seconds * Double(rate))
-        let angle = (Double(max(-1, min(1, pan))) + 1) * .pi / 4
+        let wide = channels.count > 1
+        let angle = (Double(max(-1, min(1, wide ? 0 : pan))) + 1) * .pi / 4
         let l = gain * Float(cos(angle)) * 1.414, r = gain * Float(sin(angle)) * 1.414
-        for (i, s) in samples.enumerated() where start + i < left.count && start + i >= 0 {
-            left[start + i] += s * l
-            right[start + i] += s * r
+        let a = channels[0], b = channels[wide ? 1 : 0]
+        for i in 0..<a.count where start + i < left.count && start + i >= 0 {
+            left[start + i] += a[i] * (wide ? gain : l)
+            right[start + i] += b[i] * (wide ? gain : r)
         }
     }
 
@@ -221,6 +226,32 @@ for i in 0..<stopFrames {
 fail.drop(effects[.fail]!, at: failAt)
 fail.limit()
 try writeWAV(left: fail.left, right: fail.right, sampleRate: rate, to: out.appendingPathComponent("demo-fail.wav"))
+
+// The results screen after a win: the stamp's swell into its hit, the
+// score counting up in rising pips, and the new-best chime.
+var results = Mix(seconds: 3.4)
+results.drop(effects[.stamp(cleared: true)]!, at: 0)
+let countStart = SoundDesign.stampLead + 0.22
+let countSteps = 20
+for step in 0..<countSteps {
+    let rung = step * SoundDesign.tickRungs / countSteps
+    results.drop(effects[.tick(rung: rung)]!, at: countStart + Double(step) * 0.034,
+                 gain: 0.6 + 0.4 * Float(step) / Float(countSteps))
+}
+results.drop(effects[.best]!, at: countStart + Double(countSteps) * 0.034 + 0.05)
+results.limit()
+try writeWAV(left: results.left, right: results.right, sampleRate: rate,
+             to: out.appendingPathComponent("demo-results.wav"))
+
+// A few button presses: forward, forward, back, then committing to a run.
+var buttons = Mix(seconds: 2.6)
+buttons.drop(effects[.ui]!, at: 0.05)
+buttons.drop(effects[.ui]!, at: 0.45)
+buttons.drop(effects[.back]!, at: 0.85)
+buttons.drop(effects[.enter]!, at: 1.3)
+buttons.limit()
+try writeWAV(left: buttons.left, right: buttons.right, sampleRate: rate,
+             to: out.appendingPathComponent("demo-buttons.wav"))
 
 print("rendered \(stems.count) stems and \(effects.count) effects in \(String(format: "%.2f", Date().timeIntervalSince(started)))s")
 print("→ \(out.path)")

@@ -147,9 +147,13 @@ struct ResultOverlay: View {
     /// Lets the board's own flash land, slams the verdict in, then counts the
     /// score up with a tick per step — the beat of a results screen.
     private func present() async {
-        try? await Task.sleep(for: .milliseconds(380))
+        // The stamp's swell runs ahead of its hit, so it starts early and the
+        // hit lands on the frame the verdict slams in.
+        let lead = Int(SoundDesign.stampLead * 1000)
+        try? await Task.sleep(for: .milliseconds(380 - lead))
+        AudioManager.shared.play(.stamp(cleared: kind == .cleared))
+        try? await Task.sleep(for: .milliseconds(lead))
         withAnimation(.spring(response: 0.22, dampingFraction: 0.62)) { stamped = true }
-        AudioManager.shared.play(.stamp)
         try? await Task.sleep(for: .milliseconds(220))
         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { shown = true }
 
@@ -158,7 +162,8 @@ struct ResultOverlay: View {
             try? await Task.sleep(for: .milliseconds(34))
             let value = Int((Double(score) * pow(Double(step + 1) / Double(steps), 0.7)).rounded())
             withAnimation(.snappy(duration: 0.08)) { counted = value }
-            AudioManager.shared.play(.tick, volume: 0.6 + 0.4 * Float(step) / Float(max(1, steps)))
+            let rung = step * SoundDesign.tickRungs / max(1, steps)
+            AudioManager.shared.play(.tick(rung: rung), volume: 0.6 + 0.4 * Float(step) / Float(max(1, steps)))
         }
         counted = score
         withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { countDone = true }

@@ -53,10 +53,36 @@ struct SoundDesignTests {
 
     @Test func effectsAreCleanAndEndInSilence() {
         for effect in SoundDesign.allEffects {
-            let samples = design.render(effect)
-            check(samples, maxPeak: 0.9, label: "\(effect)")
-            #expect(abs(samples[samples.count - 1]) < 0.01, "\(effect) ends on a click")
+            for samples in design.render(effect) {
+                check(samples, maxPeak: 0.9, label: "\(effect)")
+                #expect(abs(samples[samples.count - 1]) < 0.01, "\(effect) ends on a click")
+            }
         }
+    }
+
+    @Test func wideSoundsAreStereoAndBoardSoundsArePannable() {
+        for effect in SoundDesign.allEffects {
+            let channels = design.render(effect)
+            if effect.isWide {
+                #expect(channels.count == 2, "\(effect) should be stereo")
+                #expect(channels[0].count == channels[1].count)
+                #expect(channels[0] != channels[1], "\(effect) is mono in two channels")
+            } else {
+                #expect(channels.count == 1, "\(effect) should be mono so it can be panned")
+            }
+        }
+        #expect(SoundDesign.Effect.ui.isWide)
+        #expect(SoundDesign.Effect.stab(chain: 1, chord: 0).isWide)
+        #expect(!SoundDesign.Effect.clear(chain: 1).isWide)
+    }
+
+    @Test func theStampHitsAfterItsSwell() {
+        let stamp = design.render(.stamp(cleared: true))[0]
+        let hit = Int(SoundDesign.stampLead * 8_000)
+        func loudest(_ range: Range<Int>) -> Float { stamp[range].reduce(0) { max($0, abs($1)) } }
+        // Quiet at the very start, rising into the hit, loudest just after it.
+        #expect(loudest(0..<hit / 4) < loudest(hit - hit / 4..<hit))
+        #expect(loudest(hit..<hit + 2_000) > loudest(0..<hit))
     }
 
     @Test func renderingIsDeterministic() {
@@ -85,6 +111,11 @@ struct SoundDesignTests {
         for chain in 1...SoundDesign.maxChainVoicing {
             #expect(effects.contains(.clear(chain: chain)))
         }
+        for rung in 0..<SoundDesign.tickRungs {
+            #expect(effects.contains(.tick(rung: rung)))
+        }
+        #expect(effects.contains(.stamp(cleared: true)))
+        #expect(effects.contains(.stamp(cleared: false)))
         #expect(effects.count == SoundDesign.allEffects.count, "an effect is listed twice")
     }
 
