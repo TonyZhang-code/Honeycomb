@@ -1,10 +1,9 @@
 import Foundation
 
-/// The list of playable levels.
+/// The playable levels.
 ///
-/// If a `Levels.json` is present in the bundle it wins, so levels can be
-/// edited without recompiling. Otherwise the built-in ladder below is used.
-/// Add a level by appending to `builtIn` or by shipping the JSON.
+/// A `Levels.json` in the bundle wins if there is one, so the ladder can be
+/// retuned without recompiling. Otherwise the built-in list below is used.
 public struct LevelCatalog {
 
     public static let endless = LevelDefinition(
@@ -17,75 +16,69 @@ public struct LevelCatalog {
         LevelDefinition(
             id: "L01",
             name: NSLocalizedString("level.01.name", comment: ""),
-            objective: .reachScore(300),
-            palette: [.amber, .crimson],
-            allowedPatterns: [.random],
+            objective: .reachScore(400),
+            palette: [.honey, .leaf],
+            allowedShapes: [.drift, .pair],
             speedScale: 0.7,
-            creationScale: 0.75,
-            rampSeconds: 600,
-            initialSpawnInterval: 3000
+            creationScale: 0.8,
+            rampSeconds: 420
         ),
         LevelDefinition(
             id: "L02",
             name: NSLocalizedString("level.02.name", comment: ""),
-            objective: .clearBlocks(40),
-            palette: [.amber, .crimson, .azure],
-            allowedPatterns: [.random, .double],
+            objective: .clearCells(45),
+            palette: [.honey, .leaf, .dusk],
+            allowedShapes: [.drift, .pair, .pulse],
             speedScale: 0.8,
-            creationScale: 0.85,
-            rampSeconds: 540
+            creationScale: 0.9,
+            rampSeconds: 380
         ),
         LevelDefinition(
             id: "L03",
             name: NSLocalizedString("level.03.name", comment: ""),
             objective: .survive(seconds: 90),
-            palette: [.amber, .crimson, .azure],
-            allowedPatterns: [.random, .double, .crosswise],
+            palette: [.honey, .leaf, .dusk],
+            allowedShapes: [.drift, .pair, .fan, .cascade],
             speedScale: 0.9,
-            creationScale: 0.9,
-            rampSeconds: 420
+            creationScale: 0.95,
+            rampSeconds: 320
         ),
         LevelDefinition(
             id: "L04",
             name: NSLocalizedString("level.04.name", comment: ""),
-            objective: .reachScore(1200),
-            palette: BlockColor.allCases,
-            allowedPatterns: [.random, .double, .crosswise, .halfCircle],
+            objective: .reachScore(1600),
+            allowedShapes: [.drift, .pair, .fan, .pulse, .bloom],
             speedScale: 1,
             creationScale: 1,
-            rampSeconds: 360,
-            preplacedBlocks: [
-                .init(side: 0, color: .amber),
-                .init(side: 2, color: .azure),
-                .init(side: 4, color: .jade),
+            rampSeconds: 280,
+            seededCells: [
+                .init(face: 0, color: .honey),
+                .init(face: 2, color: .dusk),
+                .init(face: 4, color: .leaf),
             ]
         ),
         LevelDefinition(
             id: "L05",
             name: NSLocalizedString("level.05.name", comment: ""),
-            objective: .scoreWithinTime(score: 2000, seconds: 180),
-            palette: BlockColor.allCases,
-            allowedPatterns: WaveGenerator.Pattern.allCases,
+            objective: .scoreWithinTime(score: 2600, seconds: 180),
             speedScale: 1.1,
             creationScale: 1.1,
-            rampSeconds: 240,
-            rows: 6
+            rampSeconds: 200,
+            rows: 5
         ),
         LevelDefinition(
             id: "L06",
             name: NSLocalizedString("level.06.name", comment: ""),
-            objective: .reachScore(4000),
-            palette: BlockColor.allCases,
-            allowedPatterns: WaveGenerator.Pattern.allCases,
+            objective: .reachScore(5000),
             speedScale: 1.25,
             creationScale: 1.2,
-            rampSeconds: 180,
-            startingDifficulty: 6,
-            themeName: "midnight"
+            rampSeconds: 150,
+            openingIntensity: 0.25,
+            themeName: "dusk"
         ),
     ]
 
-    /// Every level, JSON-provided if available.
+    /// Every level, preferring a bundled `Levels.json` when present.
     public static func all(bundle: Bundle = .main) -> [LevelDefinition] {
         if let loaded = loadFromJSON(bundle: bundle), !loaded.isEmpty {
             return loaded

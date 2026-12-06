@@ -28,7 +28,7 @@ struct HUDView: View {
             objectiveBlock
                 .padding(.bottom, 18)
         }
-        .foregroundStyle(controller.theme.scoreText)
+        .foregroundStyle(controller.theme.primaryText)
     }
 
     private var scoreBlock: some View {
@@ -37,9 +37,9 @@ struct HUDView: View {
                 .font(.system(size: 44, weight: .heavy, design: .rounded))
                 .monospacedDigit()
                 .contentTransition(.numericText())
-            if engine.comboMultiplier > 1 {
-                Text(String(format: NSLocalizedString("hud.combo", comment: ""),
-                            engine.comboMultiplier))
+            if engine.chain > 1 {
+                Text(String(format: NSLocalizedString("hud.chain", comment: ""),
+                            engine.chain))
                     .font(.headline.weight(.bold))
                     .foregroundStyle(controller.theme.color(for: engine.lastClearedColor))
             }
@@ -52,7 +52,7 @@ struct HUDView: View {
             if engine.level.objective != .endless {
                 Text(engine.level.objective.summary)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(controller.theme.hintText)
+                    .foregroundStyle(controller.theme.secondaryText)
             }
             if let remaining = engine.timeRemaining {
                 Text(timeString(remaining))

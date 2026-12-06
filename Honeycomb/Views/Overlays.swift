@@ -22,7 +22,7 @@ struct PauseOverlay: View {
 
 /// Shown on win or loss.
 struct ResultOverlay: View {
-    enum Kind { case completed, gameOver }
+    enum Kind: Equatable { case cleared, failed(FailureReason) }
 
     let kind: Kind
     let score: Int
@@ -30,15 +30,23 @@ struct ResultOverlay: View {
     let onRetry: () -> Void
     let onExit: () -> Void
 
+    private var headline: LocalizedStringKey {
+        switch kind {
+        case .cleared:                return "result.cleared"
+        case .failed(.overflowed):    return "result.overflowed"
+        case .failed(.outOfTime):     return "result.outOfTime"
+        }
+    }
+
     var body: some View {
         OverlayCard(theme: theme) {
-            Text(kind == .completed ? "result.completed" : "result.gameOver")
+            Text(headline)
                 .font(.largeTitle.weight(.heavy))
                 .multilineTextAlignment(.center)
             VStack(spacing: 4) {
                 Text("result.score")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(theme.hintText)
+                    .foregroundStyle(theme.secondaryText)
                 Text("\(score)")
                     .font(.system(size: 52, weight: .heavy, design: .rounded))
                     .monospacedDigit()
@@ -64,7 +72,7 @@ struct OverlayCard<Content: View>: View {
             }
             .padding(32)
             .frame(maxWidth: 380)
-            .foregroundStyle(theme.scoreText)
+            .foregroundStyle(theme.primaryText)
         }
         .transition(.opacity)
     }
@@ -84,9 +92,9 @@ struct OverlayButton: View {
                 .padding(.vertical, 14)
                 .background(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(prominent ? theme.hexFill : theme.hexFill.opacity(0.12))
+                        .fill(prominent ? theme.hub : theme.hub.opacity(0.12))
                 )
-                .foregroundStyle(prominent ? theme.background : theme.scoreText)
+                .foregroundStyle(prominent ? theme.background : theme.primaryText)
         }
         .buttonStyle(.plain)
     }

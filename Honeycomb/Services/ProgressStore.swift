@@ -48,7 +48,7 @@ public final class ProgressStore: ObservableObject {
         return isCompleted(catalog[index - 1].id)
     }
 
-    public func record(score: Int, forLevel id: String, completed: Bool) {
+    public func record(score: Int, forLevel id: String, cleared: Bool) {
         if score > bestScore(forLevel: id) {
             levelBestScores[id] = score
             defaults.set(levelBestScores, forKey: Keys.levelBest)
@@ -57,7 +57,7 @@ public final class ProgressStore: ObservableObject {
             bestScore = score
             defaults.set(score, forKey: Keys.bestScore)
         }
-        if completed, !completedLevelIDs.contains(id) {
+        if cleared, !completedLevelIDs.contains(id) {
             completedLevelIDs.insert(id)
             defaults.set(Array(completedLevelIDs), forKey: Keys.completed)
         }

@@ -1,21 +1,23 @@
 # Honeycomb · 蜂巢消消乐
 
-A native iOS version of [Hextris](https://github.com/Hextris/hextris), written
-from scratch in Swift and SwiftUI. Blocks fall towards a hexagon from six
-directions; you spin the hexagon to line up three or more of the same colour
-before the stacks grow past the boundary.
+A hexagon match game for iOS, written in Swift and SwiftUI with no third-party
+dependencies. Cells arrive at a six-sided comb from every direction; you turn
+the comb to line up three or more of the same colour before a stack grows past
+the rim.
 
-> Built as a base to design levels, art and audio on top of — see
-> [Making it yours](#making-it-yours).
+Built as a base to design levels, art and audio on top of —
+see [docs/CONTENT.md](docs/CONTENT.md) for the full inventory of what is in
+the game and what each piece costs to keep.
 
 ## Status
 
 | | |
 |---|---|
 | Platform | iOS 17.0+, iPhone and iPad |
-| Language | Swift 5, SwiftUI, no third-party dependencies |
-| Tests | 33 unit tests covering the engine, board, matcher, wave generator and geometry |
-| Licence | GNU GPL v3.0 — see [NOTICE.md](NOTICE.md) before shipping to the App Store |
+| Language | Swift 5, SwiftUI, no dependencies |
+| Tests | 47 unit tests across the engine, comb, cluster finder, swarm and geometry |
+| Licence | MIT — see [PROVENANCE.md](PROVENANCE.md) for how that was arrived at |
+| Missing | App icon, sound files. Everything else runs. |
 
 ## Running it
 
@@ -23,8 +25,7 @@ before the stacks grow past the boundary.
 open Honeycomb.xcodeproj
 ```
 
-Pick the **Honeycomb** scheme and an iOS simulator, then ⌘R. Or from the
-command line:
+Pick the **Honeycomb** scheme and a simulator, then ⌘R. From the command line:
 
 ```bash
 xcodebuild -project Honeycomb.xcodeproj -scheme Honeycomb -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
@@ -32,150 +33,164 @@ xcodebuild -project Honeycomb.xcodeproj -scheme Honeycomb -destination 'platform
 
 ## How it is put together
 
-The project is one app target split into four layers. The split is the point:
-the simulation has no idea that SwiftUI, AVFoundation or UIKit exist, so it can
-be tested on its own and re-skinned without risk.
+One app target in four layers. The split is the point: the simulation has no
+idea SwiftUI, AVFoundation or UIKit exist, so it can be tested on its own and
+re-skinned without risk.
 
 ```
 Honeycomb/
-├── Core/        pure Swift simulation — no UI imports
-│   ├── Tunables.swift        every gameplay constant, in logical units
-│   ├── BlockColor.swift      logical colour identity (not RGB)
-│   ├── Block.swift           one falling or settled block
-│   ├── HexBoard.swift        the hexagon, its six stacks, rotation, collisions
-│   ├── MatchResolver.swift   flood fill for touching same-coloured groups
-│   ├── WaveGenerator.swift   when and where blocks appear; seedable RNG
-│   ├── LevelDefinition.swift what makes one level differ from another
-│   ├── LevelCatalog.swift    the built-in levels (or Levels.json)
-│   ├── FloatingText.swift    drifting score labels
-│   └── GameEngine.swift      fixed 60 Hz loop, scoring, combos, win/loss
-├── Rendering/   turns engine state into pixels
-│   ├── Theme.swift           every colour the game draws
-│   ├── BoardGeometry.swift   logical units → view coordinates
-│   └── BoardRenderer.swift   one frame, drawn into a SwiftUI Canvas
+├── Core/        pure Swift simulation — no UI imports at all
+│   ├── Balance.swift          every gameplay constant, in logical units
+│   ├── CellColor.swift        cell identity (not a colour)
+│   ├── Cell.swift             one travelling or lodged cell
+│   ├── Comb.swift             the hub, its six stacks, turning, collisions
+│   ├── ClusterFinder.swift    flood fill over touching same-coloured cells
+│   ├── Swarm.swift            when and where cells arrive; seedable RNG
+│   ├── LevelDefinition.swift  what makes one level differ from another
+│   ├── LevelCatalog.swift     the built-in ladder, or Levels.json
+│   ├── FloatingText.swift     drifting score labels
+│   └── GameEngine.swift       fixed 60 Hz loop, scoring, chains, win/loss
+├── Rendering/   engine state → pixels
+│   ├── Theme.swift            every colour the game draws
+│   ├── CombGeometry.swift     logical units → view coordinates
+│   └── CombRenderer.swift     one frame, into a SwiftUI Canvas
 ├── Views/       SwiftUI screens and the platform glue
-│   ├── GameController.swift  CADisplayLink loop, engine events → audio/haptics
-│   ├── GameBoardView.swift   the canvas plus tap and swipe input
-│   ├── HUDView.swift         score, combo, objective
-│   ├── GameView.swift        one play session
-│   ├── MainMenuView.swift    title screen
-│   ├── LevelSelectView.swift the level ladder
-│   ├── SettingsView.swift    sound, haptics, reset
-│   └── Overlays.swift        pause and result cards
+│   ├── GameController.swift   display-link loop, events → audio and haptics
+│   ├── CombView.swift         the canvas plus tap and swipe input
+│   ├── HUDView.swift          score, chain, objective
+│   ├── GameView.swift         one play session
+│   ├── MainMenuView.swift     title screen
+│   ├── LevelSelectView.swift  the level ladder
+│   ├── SettingsView.swift     sound, haptics, reset
+│   └── Overlays.swift         pause and result cards
 ├── Services/
-│   ├── AudioManager.swift    sound effects and music, no-ops until you add files
-│   ├── HapticsManager.swift  impact and notification feedback
-│   └── ProgressStore.swift   high scores and unlocked levels
-└── Resources/   en and zh-Hans localisations
+│   ├── AudioManager.swift     pooled effects; silent until you add files
+│   ├── HapticsManager.swift   impact and notification feedback
+│   └── ProgressStore.swift    high scores and unlocked levels
+└── Resources/   en and zh-Hans
 ```
 
-### The simulation loop
+### The loop
 
 `GameController` drives `GameEngine.advance(bySeconds:)` from a `CADisplayLink`.
-The engine accumulates that real time and runs a **fixed 1/60 s step**, so the
-game behaves identically at 60 Hz and 120 Hz, and a stall (backgrounding, a
-breakpoint) cannot fast-forward it. One step does, in order:
+The engine banks that real time and runs a **fixed 1/60 s step**, so the game
+behaves identically at 60 Hz and 120 Hz and a stall — backgrounding, a
+breakpoint — cannot fast-forward it. One step, in order:
 
-1. ease the hexagon and every block towards its target angle
-2. decay impact shakes
-3. ask the wave generator for new blocks
-4. move falling blocks inwards and attach the ones that arrive
-5. flood fill from each freshly landed block and clear groups of three or more
-6. drop survivors into the gaps left behind
-7. tick the combo window
-8. check for overflow or a completed objective
+1. ease the hub and every cell towards its target heading
+2. decay the landing nudge
+3. ask the swarm director for new cells
+4. move travelling cells inwards, lodging the ones that arrive
+5. flood fill from each freshly lodged cell, dissolve clusters of three or more
+6. drop the survivors into the gaps left behind
+7. tick the chain window
+8. check for overflow or a met objective
 
 ### Coordinates
 
 Everything in `Core` is in **logical units** with the origin at the centre of
-the board. A block is described by `distanceFromCentre` and `angle`, never by
-pixels. `BoardGeometry` works out one scale factor per frame so the board fills
-86 % of the shorter screen edge, which is why the layout is identical on every
-device. The numbers in `Tunables` are chosen so that `rows` blocks stacked on
-the hexagon land exactly flush with the outer boundary — there is a test for it.
+the comb. A cell is described by how far it is from the centre and which way
+it points — never in pixels. `CombGeometry` derives one scale factor per frame
+so the comb fills 88 % of the shorter screen edge, which is why no per-device
+layout code exists. The numbers in `Balance` are chosen so `rows` cells stacked
+on the hub land exactly flush inside the rim; there is a test for it.
 
 ### Events, not callbacks
 
-The engine never plays a sound. It appends to `pendingEvents`
-(`.blockLanded`, `.blocksCleared`, `.rotated`, `.levelCompleted`, `.gameOver`)
+The engine never plays a sound. It appends to `pendingEvents` —
+`.cellLanded`, `.clusterCleared`, `.turned`, `.levelCleared`, `.runFailed` —
 and `GameController` drains them each frame and decides what to play and
-vibrate. Adding a new reaction means handling one more case, not editing the
-simulation.
+vibrate. A new reaction means one more case, not a change to the simulation.
+
+### Scoring
+
+```
+points = 10 × cells × (1 + 0.5 × (cells − 3)) × (1 + 0.35 × (chain − 1))
+```
+
+Bigger clusters pay more per cell; each chain link adds a flat share. Both
+curves are gentle enough that a steady player stays competitive with a lucky
+one. The chain window starts at 200 frames and tightens 10 % per link, floored
+at 90 — so long chains are possible but get harder to extend, rather than
+being cut off arbitrarily.
+
+### Wave shapes
+
+The swarm director keeps a **shuffled deck** of the level's shapes and deals
+from it without replacement, slipping a plain cell between each one. Over a run
+you see every shape about equally often and never the same one three times
+running, so the pacing is something you can read rather than something that
+happens to you.
+
+`drift` · `pair` · `fan` · `cascade` · `bloom` · `pulse` — described in
+[docs/CONTENT.md](docs/CONTENT.md#3-出块形状最值得考虑砍的地方).
 
 ## Making it yours
 
-### Designing a level
-
-A level is a plain value. Append to `LevelCatalog.builtIn`:
+### A new level
 
 ```swift
 LevelDefinition(
     id: "L07",
     name: NSLocalizedString("level.07.name", comment: ""),
     objective: .scoreWithinTime(score: 3000, seconds: 120),
-    palette: [.amber, .crimson, .azure],   // fewer colours is easier
-    allowedPatterns: [.random, .spiral, .circle],
-    speedScale: 1.2,                       // × global fall speed
-    creationScale: 1.1,                    // × spawn frequency
-    rampSeconds: 200,                      // time to reach max difficulty
-    rows: 6,                               // tighter board
-    preplacedBlocks: [                     // start with a shape to dig out
-        .init(side: 1, color: .amber),
-        .init(side: 1, color: .crimson),
+    palette: [.honey, .rose, .dusk],   // fewer colours is easier
+    allowedShapes: [.drift, .pair, .cascade],
+    speedScale: 1.2,
+    creationScale: 1.1,
+    rampSeconds: 200,
+    openingIntensity: 0.15,            // start part-way up the ramp
+    rows: 5,                           // tighter comb
+    seededCells: [                     // start with something to dig out
+        .init(face: 1, color: .honey),
+        .init(face: 1, color: .rose),
     ],
-    themeName: "midnight",
-    seed: 20_251_206                       // fixed seed = same waves every try
+    themeName: "dusk",
+    seed: 20_261_206                   // fixed seed = same run every attempt
 )
 ```
 
-Objectives available today: `.endless`, `.reachScore`, `.clearBlocks`,
-`.survive(seconds:)`, `.scoreWithinTime(score:seconds:)`. Add a case to
-`LevelObjective` and handle it in `GameEngine.checkObjective()` to invent more.
+Prefer data to code? Drop a `Levels.json` into the bundle with an array of the
+same shape and it replaces the built-in ladder — no rebuild to retune.
 
-Prefer data over code? Drop a `Levels.json` into the bundle with an array of
-the same shape and it takes over from `builtIn` — no rebuild needed to retune.
+### A new look
 
-### Changing how it looks
+Add a `Theme` to `Theme.all` and point a level's `themeName` at it. `CellColor`
+is an identity rather than a colour, so a re-skin never reaches the rules or
+the tests.
 
-Add a `Theme` to `Theme.all` and point a level's `themeName` at it. Nothing
-else needs to change; `BlockColor` is an identity, not a colour, so the
-simulation and the tests are untouched.
+### Sound
 
-### Adding sound
-
-`AudioManager` looks for `land`, `clear`, `combo`, `rotate`, `levelComplete`,
-`gameOver` and `music` in a `Sounds` folder in the bundle (`.wav`, `.m4a`,
-`.mp3`, `.caf` or `.aiff`). Until a file exists the call is a no-op, so you can
-drop audio in one file at a time. Effects use a four-deep player pool so rapid
+`AudioManager` looks for `land`, `clear`, `chain`, `turn`, `levelCleared`,
+`overflow` and `music` in a `Sounds` folder in the bundle (`.wav`, `.m4a`,
+`.mp3`, `.caf` or `.aiff`). Until a file exists the call is a no-op, so audio
+can go in one file at a time. Effects use a four-deep player pool so rapid
 clears do not cut each other off, and the session category is `ambient`, so the
-game never stops the player's own music.
+game never interrupts the player's own music.
 
-### Tuning game feel
+### Game feel
 
-`Tunables` holds every constant — board size, fall speed, combo window,
-difficulty ceiling, rotation cooldown. A level can override a handful of them;
-everything else is global.
+`Balance` holds every constant — comb size, fall speed, chain window, ramp
+length, turn cooldown. Levels may override `rows`; everything else is global.
 
 ## Tests
 
-`HoneycombTests` uses Swift Testing. The suites are:
+Swift Testing, in `HoneycombTests`:
 
-- **Match resolver** — group sizes, wrapping from side 5 to side 0, and that
-  diagonals deliberately do *not* connect
-- **Hex board** — rotation wrapping, the rotation cooldown, stack spacing,
-  overflow detection
-- **Game engine** — the `n² × combo` score formula, clearing, overflow, every
-  objective type, pause, the stall clamp, event emission
-- **Wave generator** — seeded determinism, lane and palette validity, the
-  difficulty cap and the spawn-interval floor
-- **Board geometry** — centring, scaling, and that `rows` rows exactly fill the
-  board
+- **Cluster finder** — cluster sizes, wrapping from face 5 to face 0, L shapes,
+  and that corner-to-corner cells deliberately do *not* connect
+- **Comb** — turn wrapping and cooldown, stack spacing, overflow, that turning
+  carries the lodged cells, that the landing nudge decays away
+- **Game engine** — the score formula, chains raising and lapsing, cells
+  falling into gaps, every objective type, pause, the stall clamp, restart
+- **Swarm** — seeded determinism, lane and palette validity, that the deck
+  deals every shape, that intensity caps at 1 and clears push it along
+- **Comb geometry** — centring, scaling, and that `rows` rows exactly fill the
+  comb
 
-## Credits and licence
+## Licence
 
-Game design by the Hextris authors: Logan Engstrom, Garrett Finucane, Noah
-Moroze and Michael Yang. This iOS implementation is released under the **GNU
-General Public License v3.0**, the same licence as the original.
-
-Read [NOTICE.md](NOTICE.md) before putting this on the App Store — GPL v3 and
-the App Store terms are generally held to be incompatible.
+MIT. Honeycomb is an original implementation and contains no code, artwork or
+audio from any other game. [PROVENANCE.md](PROVENANCE.md) explains in detail
+how it got there, what it shares with the genre and what it does not, and the
+one caveat worth knowing before a commercial release.

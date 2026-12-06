@@ -1,78 +1,89 @@
 import SwiftUI
 
-/// Every colour the game draws, in one place. Add a case to `Theme.named(_:)`
-/// and reference it from a level's `themeName` to re-skin the game.
+/// Every colour the game draws, in one place. Add a theme to `Theme.all` and
+/// point a level's `themeName` at it to re-skin without touching the rules.
 public struct Theme: Sendable, Equatable {
     public var name: String
 
     public var background: Color
-    public var boardOutline: Color
-    public var hexFill: Color
-    public var scoreText: Color
-    public var hintText: Color
+    /// The waxy frame the cells stack inside.
+    public var rim: Color
+    /// The hub at the centre of the comb.
+    public var hub: Color
+    /// A slightly lighter inlay on the hub, for depth.
+    public var hubInlay: Color
+    public var primaryText: Color
+    public var secondaryText: Color
 
-    /// Block fills, keyed by logical colour.
-    public var blockColors: [BlockColor: Color]
-    /// Desaturated variants used on menus and the start screen.
-    public var blockTints: [BlockColor: Color]
+    /// Cell fills, keyed by identity.
+    public var cellColors: [CellColor: Color]
+    /// Muted variants, used on menus and while the board is idle.
+    public var cellMuted: [CellColor: Color]
 
-    public func color(for blockColor: BlockColor) -> Color {
-        blockColors[blockColor] ?? .gray
+    public func color(for cell: CellColor) -> Color {
+        cellColors[cell] ?? .gray
     }
 
-    public func tint(for blockColor: BlockColor) -> Color {
-        blockTints[blockColor] ?? color(for: blockColor).opacity(0.45)
+    public func muted(for cell: CellColor) -> Color {
+        cellMuted[cell] ?? color(for: cell).opacity(0.4)
     }
 
     // MARK: Built-in themes
 
-    /// The palette the original web game uses.
-    public static let classic = Theme(
-        name: "classic",
-        background: Color(red: 0.925, green: 0.941, blue: 0.945),
-        boardOutline: Color(red: 0.741, green: 0.765, blue: 0.780),
-        hexFill: Color(red: 0.173, green: 0.243, blue: 0.314),
-        scoreText: Color(red: 0.173, green: 0.243, blue: 0.314),
-        hintText: Color(red: 0.173, green: 0.243, blue: 0.314),
-        blockColors: [
-            .crimson: Color(red: 0.906, green: 0.298, blue: 0.235),
-            .amber:   Color(red: 0.945, green: 0.769, blue: 0.059),
-            .azure:   Color(red: 0.204, green: 0.596, blue: 0.859),
-            .jade:    Color(red: 0.180, green: 0.800, blue: 0.443),
+    /// Warm paper and wax: the default look.
+    public static let comb = Theme(
+        name: "comb",
+        background:    Color(red: 0.984, green: 0.969, blue: 0.937),
+        rim:           Color(red: 0.890, green: 0.851, blue: 0.776),
+        hub:           Color(red: 0.227, green: 0.196, blue: 0.157),
+        hubInlay:      Color(red: 0.302, green: 0.263, blue: 0.212),
+        primaryText:   Color(red: 0.227, green: 0.196, blue: 0.157),
+        secondaryText: Color(red: 0.510, green: 0.467, blue: 0.408),
+        cellColors: [
+            .honey: Color(red: 0.949, green: 0.663, blue: 0.231),
+            .rose:  Color(red: 0.839, green: 0.200, blue: 0.424),
+            .dusk:  Color(red: 0.486, green: 0.361, blue: 1.000),
+            .leaf:  Color(red: 0.122, green: 0.616, blue: 0.420),
         ],
-        blockTints: [
-            .crimson: Color(red: 0.945, green: 0.639, blue: 0.608),
-            .amber:   Color(red: 0.965, green: 0.875, blue: 0.522),
-            .azure:   Color(red: 0.592, green: 0.788, blue: 0.922),
-            .jade:    Color(red: 0.588, green: 0.890, blue: 0.718),
+        cellMuted: [
+            .honey: Color(red: 0.933, green: 0.855, blue: 0.722),
+            .rose:  Color(red: 0.918, green: 0.773, blue: 0.820),
+            .dusk:  Color(red: 0.820, green: 0.788, blue: 0.945),
+            .leaf:  Color(red: 0.741, green: 0.859, blue: 0.800),
         ]
     )
 
-    /// A dark honeycomb-flavoured alternative.
-    public static let midnight = Theme(
-        name: "midnight",
-        background: Color(red: 0.067, green: 0.078, blue: 0.106),
-        boardOutline: Color(red: 0.235, green: 0.255, blue: 0.314),
-        hexFill: Color(red: 0.133, green: 0.149, blue: 0.196),
-        scoreText: Color(red: 0.937, green: 0.945, blue: 0.961),
-        hintText: Color(red: 0.631, green: 0.655, blue: 0.710),
-        blockColors: [
-            .crimson: Color(red: 0.976, green: 0.361, blue: 0.396),
-            .amber:   Color(red: 1.000, green: 0.792, blue: 0.231),
-            .azure:   Color(red: 0.333, green: 0.698, blue: 0.976),
-            .jade:    Color(red: 0.263, green: 0.859, blue: 0.561),
+    /// The same comb after dark.
+    public static let dusk = Theme(
+        name: "dusk",
+        background:    Color(red: 0.086, green: 0.071, blue: 0.055),
+        rim:           Color(red: 0.192, green: 0.165, blue: 0.129),
+        hub:           Color(red: 0.133, green: 0.114, blue: 0.090),
+        hubInlay:      Color(red: 0.208, green: 0.180, blue: 0.141),
+        primaryText:   Color(red: 0.961, green: 0.941, blue: 0.902),
+        secondaryText: Color(red: 0.639, green: 0.600, blue: 0.541),
+        cellColors: [
+            .honey: Color(red: 1.000, green: 0.745, blue: 0.294),
+            .rose:  Color(red: 0.937, green: 0.333, blue: 0.549),
+            .dusk:  Color(red: 0.600, green: 0.502, blue: 1.000),
+            .leaf:  Color(red: 0.235, green: 0.761, blue: 0.541),
         ],
-        blockTints: [
-            .crimson: Color(red: 0.549, green: 0.247, blue: 0.282),
-            .amber:   Color(red: 0.549, green: 0.451, blue: 0.180),
-            .azure:   Color(red: 0.208, green: 0.392, blue: 0.549),
-            .jade:    Color(red: 0.173, green: 0.482, blue: 0.345),
+        cellMuted: [
+            .honey: Color(red: 0.400, green: 0.318, blue: 0.157),
+            .rose:  Color(red: 0.384, green: 0.176, blue: 0.251),
+            .dusk:  Color(red: 0.263, green: 0.231, blue: 0.424),
+            .leaf:  Color(red: 0.137, green: 0.325, blue: 0.247),
         ]
     )
 
-    public static let all: [Theme] = [.classic, .midnight]
+    public static let all: [Theme] = [.comb, .dusk]
 
     public static func named(_ name: String) -> Theme {
-        all.first { $0.name == name } ?? .classic
+        all.first { $0.name == name } ?? .comb
+    }
+
+    /// The colour scheme a theme reads best in.
+    public var preferredColorScheme: ColorScheme {
+        self == .dusk ? .dark : .light
     }
 }

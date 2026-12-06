@@ -8,17 +8,17 @@ import Foundation
 /// adding audio is "add a file", not "change the code".
 ///
 /// Expected files (any of `.wav`, `.m4a`, `.mp3`, `.caf`):
-///   land, clear, combo, rotate, levelComplete, gameOver
+///   land, clear, chain, turn, levelCleared, overflow
 @MainActor
 public final class AudioManager {
 
     public enum Effect: String, CaseIterable {
         case land
         case clear
-        case combo
-        case rotate
-        case levelComplete
-        case gameOver
+        case chain
+        case turn
+        case levelCleared
+        case overflow
     }
 
     public static let shared = AudioManager()

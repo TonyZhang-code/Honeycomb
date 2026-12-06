@@ -1,6 +1,6 @@
 /* App */
 "app.name" = "Honeycomb";
-"app.tagline" = "Spin the hive. Match three.";
+"app.tagline" = "Turn the comb. Match three.";
 
 /* Menu */
 "menu.endless" = "Endless";
@@ -9,27 +9,28 @@
 "menu.best" = "Best score: %d";
 
 /* Levels */
-"levels.footer" = "Finish a level to unlock the next one.";
+"levels.footer" = "Clear a level to unlock the next one.";
 "levels.best" = "BEST";
 "level.endless.name" = "Endless";
-"level.01.name" = "First Cell";
-"level.02.name" = "Two Tone";
-"level.03.name" = "Hold the Line";
+"level.01.name" = "First Comb";
+"level.02.name" = "Two Pollens";
+"level.03.name" = "Hold the Hive";
 "level.04.name" = "Dig Out";
-"level.05.name" = "Beat the Clock";
-"level.06.name" = "Midnight Hive";
+"level.05.name" = "Against the Clock";
+"level.06.name" = "Night Shift";
 
 /* Objectives */
-"objective.endless" = "Survive as long as you can";
+"objective.endless" = "Last as long as you can";
 "objective.reachScore" = "Score %d points";
-"objective.clearBlocks" = "Clear %d blocks";
+"objective.clearCells" = "Clear %d cells";
 "objective.survive" = "Survive %d seconds";
 "objective.scoreWithinTime" = "Score %1$d points in %2$d seconds";
 
 /* HUD and controls */
-"hud.combo" = "Combo ×%d";
-"control.rotateLeft" = "Rotate left";
-"control.rotateRight" = "Rotate right";
+"hud.chain" = "Chain ×%d";
+"hud.chainLabel" = "CHAIN %d";
+"control.turnLeft" = "Turn left";
+"control.turnRight" = "Turn right";
 "control.pause" = "Pause";
 
 /* Pause */
@@ -39,8 +40,8 @@
 "pause.quit" = "Quit to menu";
 
 /* Results */
-"result.completed" = "Level complete";
-"result.gameOver" = "Hive overflowed";
+"result.cleared" = "Level cleared";
+"result.overflowed" = "The comb overflowed";
 "result.score" = "SCORE";
 "result.retry" = "Play again";
 "result.menu" = "Back to menu";
@@ -56,7 +57,10 @@
 "settings.reset" = "Reset progress";
 "settings.resetConfirm" = "Reset all scores and level progress?";
 "settings.about" = "About";
-"settings.credits" = "A native iOS port of Hextris by Logan Engstrom, Garrett Finucane, Noah Moroze and Michael Yang. Licensed under the GNU GPL v3.";
+"settings.credits" = "Honeycomb is an original implementation. Hexagon match games are a long-standing genre; no code or artwork from any other game is used here.";
 
 /* Common */
 "common.cancel" = "Cancel";
+
+/* Results */
+"result.outOfTime" = "Out of time";

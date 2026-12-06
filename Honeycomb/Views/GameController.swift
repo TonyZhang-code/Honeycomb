@@ -7,8 +7,9 @@ import UIKit
 /// Owns the engine, drives it from the display refresh, and turns engine
 /// events into sound and haptics.
 ///
-/// This is the only place that knows about both the simulation and the
-/// platform, which keeps `GameEngine` testable and the views declarative.
+/// This is the only type that knows about both the simulation and the
+/// platform, which is what keeps `GameEngine` testable and the views
+/// declarative.
 @MainActor
 public final class GameController: ObservableObject {
 
@@ -41,7 +42,7 @@ public final class GameController: ObservableObject {
 
     // MARK: Session control
 
-    public func startNewGame(level: LevelDefinition) {
+    public func startNewRun(level: LevelDefinition) {
         engine.load(level: level)
         theme = Theme.named(level.themeName)
         hasRecordedResult = false
@@ -71,8 +72,8 @@ public final class GameController: ObservableObject {
 
     // MARK: Input
 
-    public func rotate(by steps: Int) {
-        engine.rotate(by: steps)
+    public func turn(by steps: Int) {
+        engine.turn(by: steps)
     }
 
     // MARK: Loop
@@ -114,7 +115,7 @@ public final class GameController: ObservableObject {
         handle(events: engine.drainEvents())
         renderTick &+= 1
 
-        if engine.phase == .gameOver || engine.phase == .completed {
+        if engine.phase == .failed || engine.phase == .cleared {
             stopLoop()
         }
     }
@@ -124,43 +125,41 @@ public final class GameController: ObservableObject {
     private func handle(events: [GameEvent]) {
         for event in events {
             switch event {
-            case .blockLanded:
+            case .cellLanded:
                 audio.play(.land, volume: 0.6)
-                haptics.blockLanded()
-            case .blocksCleared(let count, let combo, _):
-                audio.play(combo > 1 ? .combo : .clear)
-                haptics.cleared(combo: combo)
-                _ = count
-            case .rotated:
-                audio.play(.rotate, volume: 0.4)
-                haptics.rotated()
-            case .comboExpired:
+                haptics.cellLanded()
+            case .clusterCleared(_, let chain, _):
+                audio.play(chain > 1 ? .chain : .clear)
+                haptics.cleared(chain: chain)
+            case .turned:
+                audio.play(.turn, volume: 0.4)
+                haptics.turned()
+            case .chainLapsed:
                 break
-            case .levelCompleted:
-                audio.play(.levelComplete)
-                haptics.levelCompleted()
-                recordResult(completed: true)
-            case .gameOver(let score):
-                audio.play(.gameOver)
-                haptics.gameOver()
-                _ = score
-                recordResult(completed: false)
+            case .levelCleared:
+                audio.play(.levelCleared)
+                haptics.levelCleared()
+                record(cleared: true)
+            case .runFailed:
+                audio.play(.overflow)
+                haptics.overflowed()
+                record(cleared: false)
             }
         }
     }
 
-    private func recordResult(completed: Bool) {
+    private func record(cleared: Bool) {
         guard !hasRecordedResult else { return }
         hasRecordedResult = true
         progress.record(score: engine.score,
                         forLevel: engine.level.id,
-                        completed: completed)
+                        cleared: cleared)
     }
 }
 
 #if canImport(UIKit)
-/// `CADisplayLink` needs an `NSObject` target; this keeps that detail out of
-/// the controller.
+/// `CADisplayLink` needs an `NSObject` target; this keeps that out of the
+/// controller.
 private final class DisplayLinkProxy: NSObject {
     private let callback: (CFTimeInterval) -> Void
 

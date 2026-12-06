@@ -1,6 +1,6 @@
 /* App */
 "app.name" = "蜂巢消消乐";
-"app.tagline" = "旋转蜂巢，三连消除。";
+"app.tagline" = "转动蜂巢，三连消除。";
 
 /* Menu */
 "menu.endless" = "无尽模式";
@@ -9,27 +9,28 @@
 "menu.best" = "最高分：%d";
 
 /* Levels */
-"levels.footer" = "通过一关即可解锁下一关。";
+"levels.footer" = "通关一关即可解锁下一关。";
 "levels.best" = "最高";
 "level.endless.name" = "无尽模式";
-"level.01.name" = "初识蜂房";
-"level.02.name" = "双色试炼";
-"level.03.name" = "坚守阵线";
+"level.01.name" = "初筑蜂房";
+"level.02.name" = "双色花粉";
+"level.03.name" = "守住蜂巢";
 "level.04.name" = "破壁而出";
 "level.05.name" = "争分夺秒";
-"level.06.name" = "午夜蜂巢";
+"level.06.name" = "夜班采蜜";
 
 /* Objectives */
 "objective.endless" = "尽可能坚持下去";
 "objective.reachScore" = "获得 %d 分";
-"objective.clearBlocks" = "消除 %d 个方块";
+"objective.clearCells" = "消除 %d 个蜂室";
 "objective.survive" = "坚持 %d 秒";
 "objective.scoreWithinTime" = "在 %2$d 秒内获得 %1$d 分";
 
 /* HUD and controls */
-"hud.combo" = "连击 ×%d";
-"control.rotateLeft" = "向左旋转";
-"control.rotateRight" = "向右旋转";
+"hud.chain" = "连锁 ×%d";
+"hud.chainLabel" = "连锁 %d";
+"control.turnLeft" = "向左转";
+"control.turnRight" = "向右转";
 "control.pause" = "暂停";
 
 /* Pause */
@@ -39,8 +40,8 @@
 "pause.quit" = "返回主菜单";
 
 /* Results */
-"result.completed" = "关卡完成";
-"result.gameOver" = "蜂巢已满";
+"result.cleared" = "通关";
+"result.overflowed" = "蜂巢已满";
 "result.score" = "得分";
 "result.retry" = "再玩一次";
 "result.menu" = "返回主菜单";
@@ -55,5 +56,10 @@
 "settings.levelsCleared" = "已通关数";
 "settings.reset" = "重置进度";
 "settings.resetConfirm" = "要清除所有分数与关卡进度吗？";
-"settings.about" = "关于";
-"settings.credits" = "本作是 Hextris 的 iOS 原生移植版，原作者：Logan Engstrom、Garrett Finucane、Noah Moroze、Michael Yang。以 GNU GPL v3 协议发布。";
+"settings.about" = "《蜂巢消消乐》为独立实现。六边形消除是由来已久的玩法品类，本作未使用任何其他游戏的代码或美术资源。";
+
+/* Common */
+"common.cancel" = "取消";
+
+/* Results */
+"result.outOfTime" = "时间到";

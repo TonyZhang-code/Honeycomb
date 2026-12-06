@@ -4,102 +4,164 @@ import Testing
 @Suite("Game engine")
 struct GameEngineTests {
 
-    /// A level that never spawns anything, so a test can set up the board by hand.
+    /// A level that never releases anything, so a test can build the comb by
+    /// hand and know nothing else will interfere.
     private func quietLevel(objective: LevelObjective = .endless,
-                            rows: Int = 7) -> LevelDefinition {
+                            rows: Int = 6) -> LevelDefinition {
         LevelDefinition(id: "test",
                         name: "Test",
                         objective: objective,
-                        palette: [.amber],
-                        allowedPatterns: [.random],
-                        speedScale: 1,
-                        creationScale: 1,
+                        palette: [.honey],
+                        allowedShapes: [.drift],
                         rampSeconds: 1_000_000,
-                        initialSpawnInterval: 1_000_000_000,
                         rows: rows,
                         seed: 42)
     }
 
     private func engine(_ level: LevelDefinition) -> GameEngine {
-        let engine = GameEngine(level: level)
+        var balance = Balance()
+        // Push the first release far beyond anything a test runs for.
+        balance.openingSpawnInterval = 1_000_000_000
+        balance.peakSpawnInterval = 1_000_000_000
+        let engine = GameEngine(level: level, baseBalance: balance)
         engine.start()
-        // Step past the opening grace period.
-        for _ in 0..<20 { engine.step(dt: 1) }
+        for _ in 0..<24 { engine.step(dt: 1) }   // past the opening calm
         return engine
     }
 
-    private func stack(_ engine: GameEngine, side: Int, colors: [BlockColor]) {
-        for color in colors {
-            let block = Block(spawnLane: (6 - side) % 6,
-                              color: color,
-                              speed: 1,
-                              distanceFromCentre: 0,
-                              settled: true)
-            block.growthFrames = nil
-            engine.board.placeDirectly(block, onSide: side)
+    private func stack(_ engine: GameEngine, face: Int, colours: [CellColor]) {
+        for colour in colours {
+            let cell = Cell(entryLane: (6 - face) % 6,
+                            color: colour,
+                            speed: 1,
+                            distance: 0,
+                            lodged: true)
+            engine.comb.seed(cell, onFace: face)
+            cell.needsClusterCheck = true
         }
-        engine.board.stacks[side].last?.needsMatchCheck = true
     }
 
-    @Test("clearing three blocks scores nine points")
+    // MARK: Scoring
+
+    @Test("the smallest cluster scores base value per cell")
+    func baseScore() {
+        let engine = engine(quietLevel())
+        stack(engine, face: 0, colours: [.honey, .honey, .honey])
+        engine.step(dt: 1)
+        // 10 × 3 cells × no size bonus × no chain bonus
+        #expect(engine.score == 30)
+        #expect(engine.cellsCleared == 3)
+    }
+
+    @Test("bigger clusters are worth more per cell")
+    func sizeBonusIsSuperlinear() {
+        let engine = engine(quietLevel())
+        stack(engine, face: 0, colours: Array(repeating: .honey, count: 6))
+        engine.step(dt: 1)
+        // 10 × 6 cells × (1 + 0.5 × 3) = 150, versus 60 if it were flat.
+        #expect(engine.score == 150)
+    }
+
+    @Test("the score formula matches its definition")
     func scoreFormula() {
         let engine = engine(quietLevel())
-        stack(engine, side: 0, colors: [.amber, .amber, .amber])
-        engine.step(dt: 1)
-        #expect(engine.score == 9)
-        #expect(engine.blocksCleared == 3)
+        #expect(engine.value(ofClusterSized: 3) == 30)
+        #expect(engine.value(ofClusterSized: 4) == 60)
+        #expect(engine.value(ofClusterSized: 5) == 100)
     }
 
-    @Test("a bigger group scores more than two smaller ones")
-    func groupSizeIsSuperlinear() {
-        let big = engine(quietLevel())
-        stack(big, side: 0, colors: [.amber, .amber, .amber, .amber, .amber, .amber])
-        big.step(dt: 1)
-        #expect(big.score == 36)
-    }
+    // MARK: Clearing
 
-    @Test("cleared blocks disappear from the board")
-    func clearedBlocksAreRemoved() {
+    @Test("cleared cells leave the comb")
+    func clearedCellsAreRemoved() {
         let engine = engine(quietLevel())
-        stack(engine, side: 0, colors: [.amber, .amber, .amber])
-        // Long enough for the fade-out to finish.
+        stack(engine, face: 0, colours: [.honey, .honey, .honey])
         for _ in 0..<40 { engine.step(dt: 1) }
-        #expect(engine.board.stacks[0].isEmpty)
+        #expect(engine.comb.stacks[0].isEmpty)
     }
 
-    @Test("the game ends when a stack passes the row limit")
-    func overflowEndsTheGame() {
+    @Test("cells above a cleared gap drop into it")
+    func cellsFallIntoGaps() {
+        let engine = engine(quietLevel())
+        // Three to clear, with a different colour riding on top.
+        stack(engine, face: 0, colours: [.honey, .honey, .honey, .dusk])
+        for _ in 0..<120 { engine.step(dt: 1) }
+        #expect(engine.comb.stacks[0].count == 1)
+        #expect(engine.comb.stacks[0][0].color == .dusk)
+        #expect(abs(engine.comb.stacks[0][0].distance - engine.balance.hubInradius) < 0.001)
+    }
+
+    // MARK: Chains
+
+    @Test("a second clear inside the window raises the chain")
+    func chainRaises() {
+        let engine = engine(quietLevel())
+        stack(engine, face: 0, colours: [.honey, .honey, .honey])
+        engine.step(dt: 1)
+        #expect(engine.chain == 1)
+        stack(engine, face: 2, colours: [.honey, .honey, .honey])
+        engine.step(dt: 1)
+        #expect(engine.chain == 2)
+        // 10 × 3 × 1 × (1 + 0.35) = 40.5, rounded.
+        #expect(engine.score == 30 + 41)
+    }
+
+    @Test("the chain lapses once the window closes")
+    func chainLapses() {
+        let engine = engine(quietLevel())
+        stack(engine, face: 0, colours: [.honey, .honey, .honey])
+        engine.step(dt: 1)
+        for _ in 0..<Int(engine.balance.chainWindowFrames + 10) { engine.step(dt: 1) }
+        #expect(engine.chain == 1)
+        #expect(engine.chainProgress == 0)
+    }
+
+    // MARK: Objectives
+
+    @Test("the comb overflowing ends the run")
+    func overflowEndsTheRun() {
         let engine = engine(quietLevel(rows: 3))
-        // Four different colours, so nothing matches and nothing clears.
-        stack(engine, side: 0, colors: [.amber, .crimson, .azure, .jade])
+        // Four different colours, so nothing clears and the stack just grows.
+        stack(engine, face: 0, colours: [.honey, .rose, .dusk, .leaf])
         engine.step(dt: 1)
-        #expect(engine.phase == .gameOver)
+        #expect(engine.phase == .failed)
+        #expect(engine.failureReason == .overflowed)
     }
 
-    @Test("reaching the target score completes the level")
-    func scoreObjectiveCompletes() {
-        let engine = engine(quietLevel(objective: .reachScore(9)))
-        stack(engine, side: 0, colors: [.amber, .amber, .amber])
+    @Test("reaching the target score clears the level")
+    func scoreObjective() {
+        let engine = engine(quietLevel(objective: .reachScore(30)))
+        stack(engine, face: 0, colours: [.honey, .honey, .honey])
         engine.step(dt: 1)
-        #expect(engine.phase == .completed)
+        #expect(engine.phase == .cleared)
     }
 
-    @Test("a clear-count objective completes")
-    func clearObjectiveCompletes() {
-        let engine = engine(quietLevel(objective: .clearBlocks(3)))
-        stack(engine, side: 0, colors: [.amber, .amber, .amber])
+    @Test("a cell-count objective clears")
+    func clearCountObjective() {
+        let engine = engine(quietLevel(objective: .clearCells(3)))
+        stack(engine, face: 0, colours: [.honey, .honey, .honey])
         engine.step(dt: 1)
-        #expect(engine.phase == .completed)
+        #expect(engine.phase == .cleared)
     }
 
-    @Test("a survival objective completes when the clock runs out")
-    func survivalObjectiveCompletes() {
+    @Test("a survival objective clears when the clock runs out")
+    func survivalObjective() {
         let engine = engine(quietLevel(objective: .survive(seconds: 1)))
         for _ in 0..<70 { engine.step(dt: 1) }
-        #expect(engine.phase == .completed)
+        #expect(engine.phase == .cleared)
     }
 
-    @Test("pausing stops the simulation")
+    @Test("missing the target inside the time limit ends the run")
+    func timedObjectiveCanBeFailed() {
+        let engine = engine(quietLevel(objective: .scoreWithinTime(score: 9999, seconds: 1)))
+        for _ in 0..<70 { engine.step(dt: 1) }
+        #expect(engine.phase == .failed)
+        #expect(engine.failureReason == .outOfTime)
+    }
+
+    // MARK: Loop behaviour
+
+    @Test("pausing freezes the simulation")
     func pausingFreezesTime() {
         let engine = engine(quietLevel())
         let before = engine.elapsed
@@ -108,44 +170,55 @@ struct GameEngineTests {
         #expect(engine.elapsed == before)
     }
 
-    @Test("a long stall cannot fast-forward the game")
+    @Test("a long stall cannot fast-forward the run")
     func stallIsClamped() {
         let engine = engine(quietLevel())
         let before = engine.elapsed
         engine.advance(bySeconds: 30)
-        // 0.25 s of clamped time, i.e. 15 frames.
         #expect(engine.elapsed - before < 0.3)
     }
 
-    @Test("a clear emits an event for audio and haptics")
-    func clearingEmitsAnEvent() {
+    @Test("a clear reports an event for sound and haptics")
+    func clearingReportsAnEvent() {
         let engine = engine(quietLevel())
         _ = engine.drainEvents()
-        stack(engine, side: 0, colors: [.amber, .amber, .amber])
+        stack(engine, face: 0, colours: [.honey, .honey, .honey])
         engine.step(dt: 1)
-        let events = engine.drainEvents()
-        #expect(events.contains { event in
-            if case .blocksCleared(let count, _, _) = event { return count == 3 }
+        #expect(engine.drainEvents().contains { event in
+            if case .clusterCleared(let count, _, _) = event { return count == 3 }
             return false
         })
     }
 
-    @Test("rotating the board moves the landing side")
-    func rotationChangesLandingSide() {
+    @Test("turning moves the landing face")
+    func turningChangesLandingFace() {
         let engine = engine(quietLevel())
-        let before = engine.board.landingSide(forSpawnLane: 0)
-        engine.rotate(by: 1)
-        #expect(engine.board.landingSide(forSpawnLane: 0) != before)
+        let before = engine.comb.face(forEntryLane: 0)
+        engine.turn(by: 1)
+        #expect(engine.comb.face(forEntryLane: 0) != before)
     }
 
-    @Test("pre-placed blocks are on the board from the start")
-    func preplacedBlocksArePlaced() {
+    @Test("seeded cells are on the comb before the first frame")
+    func seededCellsArePlaced() {
         var level = quietLevel()
-        level.preplacedBlocks = [
-            .init(side: 2, color: .amber),
-            .init(side: 2, color: .crimson),
+        level.seededCells = [
+            .init(face: 2, color: .honey),
+            .init(face: 2, color: .rose),
         ]
         let engine = GameEngine(level: level)
-        #expect(engine.board.stacks[2].count == 2)
+        #expect(engine.comb.stacks[2].count == 2)
+    }
+
+    @Test("restarting wipes the board and the score")
+    func restartResets() {
+        let engine = engine(quietLevel())
+        stack(engine, face: 0, colours: [.honey, .honey, .honey])
+        engine.step(dt: 1)
+        #expect(engine.score > 0)
+        engine.restart()
+        #expect(engine.score == 0)
+        #expect(engine.cellsCleared == 0)
+        #expect(engine.comb.lodgedCount == 0)
+        #expect(engine.phase == .playing)
     }
 }

@@ -32,36 +32,36 @@ public final class HapticsManager {
         #endif
     }
 
-    public func blockLanded() {
+    public func cellLanded() {
         guard isEnabled else { return }
         #if canImport(UIKit)
         light.impactOccurred(intensity: 0.6)
         #endif
     }
 
-    public func rotated() {
+    public func turned() {
         guard isEnabled else { return }
         #if canImport(UIKit)
         rigid.impactOccurred(intensity: 0.35)
         #endif
     }
 
-    public func cleared(combo: Int) {
+    public func cleared(chain: Int) {
         guard isEnabled else { return }
         #if canImport(UIKit)
-        let intensity = min(1.0, 0.5 + Double(combo) * 0.15)
+        let intensity = min(1.0, 0.5 + Double(chain) * 0.15)
         medium.impactOccurred(intensity: intensity)
         #endif
     }
 
-    public func levelCompleted() {
+    public func levelCleared() {
         guard isEnabled else { return }
         #if canImport(UIKit)
         notice.notificationOccurred(.success)
         #endif
     }
 
-    public func gameOver() {
+    public func overflowed() {
         guard isEnabled else { return }
         #if canImport(UIKit)
         notice.notificationOccurred(.error)

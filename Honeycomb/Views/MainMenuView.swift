@@ -5,7 +5,7 @@ struct MainMenuView: View {
     @EnvironmentObject private var progress: ProgressStore
     @State private var path: [Route] = []
 
-    private let theme = Theme.classic
+    private let theme = Theme.comb
     private let levels = LevelCatalog.all()
 
     enum Route: Hashable {
@@ -20,7 +20,7 @@ struct MainMenuView: View {
                 theme.background.ignoresSafeArea()
                 HexagonBackdrop(theme: theme)
                     .ignoresSafeArea()
-                    .opacity(0.35)
+                    .opacity(0.9)
 
                 VStack(spacing: 28) {
                     Spacer()
@@ -53,9 +53,9 @@ struct MainMenuView: View {
                 .font(.system(size: 46, weight: .black, design: .rounded))
             Text("app.tagline")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(theme.hintText)
+                .foregroundStyle(theme.secondaryText)
         }
-        .foregroundStyle(theme.scoreText)
+        .foregroundStyle(theme.primaryText)
     }
 
     private var menuButtons: some View {
@@ -76,7 +76,7 @@ struct MainMenuView: View {
     private var bestScoreLabel: some View {
         Text(String(format: NSLocalizedString("menu.best", comment: ""), progress.bestScore))
             .font(.footnote.weight(.semibold))
-            .foregroundStyle(theme.hintText)
+            .foregroundStyle(theme.secondaryText)
     }
 
     private func level(withID id: String) -> LevelDefinition {
@@ -97,40 +97,44 @@ struct MenuLabel: View {
             .padding(.vertical, 16)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(prominent ? theme.hexFill : theme.hexFill.opacity(0.1))
+                    .fill(prominent ? theme.hub : theme.hub.opacity(0.1))
             )
-            .foregroundStyle(prominent ? theme.background : theme.scoreText)
+            .foregroundStyle(prominent ? theme.background : theme.primaryText)
     }
 }
 
-/// A static decorative hexagon ring behind the menu.
+/// A still comb behind the menu, in muted colours.
 struct HexagonBackdrop: View {
     let theme: Theme
 
     var body: some View {
         GeometryReader { proxy in
-            let tunables = Tunables()
-            let geometry = BoardGeometry(size: proxy.size, tunables: tunables)
+            let balance = Balance()
+            let geometry = CombGeometry(size: proxy.size, balance: balance)
             Canvas { context, _ in
-                context.fill(geometry.hexagonPath(circumradius: tunables.boardRadius,
+                context.fill(geometry.hexagonPath(circumradius: balance.rimRadius,
                                                   angleDegrees: 30),
-                             with: .color(theme.boardOutline.opacity(0.5)))
-                let palette = BlockColor.allCases
-                for lane in 0..<6 {
+                             with: .color(theme.rim.opacity(0.55)))
+
+                let palette = CellColor.allCases
+                for face in 0..<6 {
                     for row in 0..<2 {
-                        let distance = tunables.hexInnerRadius
-                            + tunables.blockHeight * Double(row)
-                        let path = geometry.blockPath(distanceFromCentre: distance,
-                                                      height: tunables.blockHeight,
-                                                      angleDegrees: 60 - 60 * Double(lane),
-                                                      growth: 1)
-                        let colour = palette[(lane + row) % palette.count]
-                        context.fill(path, with: .color(theme.tint(for: colour)))
+                        let distance = balance.hubInradius + balance.cellDepth * Double(row)
+                        let path = geometry.cellPath(distance: distance,
+                                                     depth: balance.cellDepth,
+                                                     gap: balance.cellGap,
+                                                     angleDegrees: 30 + 60 * Double(face))
+                        let colour = palette[(face + row) % palette.count]
+                        context.fill(path, with: .color(theme.muted(for: colour)))
                     }
                 }
-                context.fill(geometry.hexagonPath(circumradius: tunables.hexSideLength,
+
+                context.fill(geometry.hexagonPath(circumradius: balance.hubRadius,
                                                   angleDegrees: 30),
-                             with: .color(theme.hexFill))
+                             with: .color(theme.hub))
+                context.fill(geometry.hexagonPath(circumradius: balance.hubRadius * 0.62,
+                                                  angleDegrees: 30),
+                             with: .color(theme.hubInlay))
             }
         }
     }

@@ -15,21 +15,21 @@ struct GameView: View {
     var body: some View {
         ZStack {
             controller.theme.background.ignoresSafeArea()
-            GameBoardView(controller: controller)
+            CombView(controller: controller)
                 .ignoresSafeArea()
             HUDView(controller: controller) {
                 controller.pause()
                 showingPauseMenu = true
             }
 
-            if controller.engine.phase == .gameOver {
-                ResultOverlay(kind: .gameOver,
+            if controller.engine.phase == .failed {
+                ResultOverlay(kind: .failed(controller.engine.failureReason ?? .overflowed),
                               score: controller.engine.score,
                               theme: controller.theme,
                               onRetry: { controller.restart() },
                               onExit: { leave() })
-            } else if controller.engine.phase == .completed {
-                ResultOverlay(kind: .completed,
+            } else if controller.engine.phase == .cleared {
+                ResultOverlay(kind: .cleared,
                               score: controller.engine.score,
                               theme: controller.theme,
                               onRetry: { controller.restart() },
@@ -48,7 +48,7 @@ struct GameView: View {
             }
         }
         .statusBarHidden()
-        .onAppear { controller.startNewGame(level: level) }
+        .onAppear { controller.startNewRun(level: level) }
         .onDisappear { controller.leave() }
         .hidesNavigationBackButton()
     }
