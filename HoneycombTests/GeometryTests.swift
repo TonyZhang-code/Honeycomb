@@ -69,3 +69,42 @@ struct GeometryTests {
         #expect(Set(corners.map { "\(Int($0.x)),\(Int($0.y))" }).count == 6)
     }
 }
+
+@Suite("Geometry for the neon renderer")
+struct NeonGeometryTests {
+    let balance = Balance()
+
+    @Test func roundedCellsStayInsideSharpOnes() {
+        let geometry = CombGeometry(size: CGSize(width: 390, height: 844), balance: balance)
+        for angle in stride(from: 0.0, to: 360, by: 60) {
+            let sharp = geometry.cellPath(distance: balance.hubInradius, depth: balance.cellDepth,
+                                          gap: balance.cellGap, angleDegrees: angle)
+            let round = geometry.cellPath(distance: balance.hubInradius, depth: balance.cellDepth,
+                                          gap: balance.cellGap, angleDegrees: angle, cornerRadius: 2.6)
+            #expect(sharp.boundingRect.insetBy(dx: -0.5, dy: -0.5).contains(round.boundingRect))
+            #expect(!round.isEmpty)
+        }
+    }
+
+    @Test func cellAxisRunsFromOuterToInner() {
+        let geometry = CombGeometry(size: CGSize(width: 400, height: 400), balance: balance)
+        let axis = geometry.cellAxis(distance: 100, depth: 26, gap: 2, angleDegrees: 0)
+        // Pointing straight up: the outer edge is higher on screen.
+        #expect(axis.outer.y < axis.inner.y)
+        #expect(abs(axis.outer.x - axis.inner.x) < 1e-6)
+    }
+
+    @Test func scalingZoomsAboutTheCentre() {
+        let geometry = CombGeometry(size: CGSize(width: 400, height: 400), balance: balance)
+        let zoomed = geometry.scaled(by: 2)
+        #expect(zoomed.centre == geometry.centre)
+        #expect(abs(zoomed.length(10) - geometry.length(10) * 2) < 1e-9)
+    }
+
+    @Test func fittingCentresTheCombInItsRect() {
+        let fit = CGRect(x: 0, y: 200, width: 390, height: 400)
+        let geometry = CombGeometry(size: CGSize(width: 390, height: 844), balance: balance, fitting: fit)
+        #expect(geometry.centre == CGPoint(x: fit.midX, y: fit.midY))
+        #expect(geometry.length(balance.rimRadius * 2) <= min(fit.width, fit.height))
+    }
+}

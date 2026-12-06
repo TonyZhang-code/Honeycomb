@@ -79,7 +79,7 @@
 | 难度爬升 intensity | `Swarm.advanceIntensity` | 可用 | 中 | 保留，核心难度曲线 |
 | 预置方块 | `LevelDefinition.seededCells` | 可用 | 低 | 保留，关卡设计的好工具 |
 | 固定随机种子 | `LevelDefinition.seed` | 可用 | 低 | 保留，可做"每日挑战" |
-| 主题系统（2 套） | `Rendering/Theme.swift` | 可用 | 低 | 保留 |
+| 主题系统（3 套：hive 琥珀 / ember 朱红 / night 冰蓝） | `Rendering/Theme.swift` | 可用 | 低 | 保留，每组关卡一套皮肤 |
 
 ---
 
@@ -87,12 +87,55 @@
 
 | 功能 | 代码位置 | 状态 | 说明 |
 |---|---|---|---|
-| 音效 | `Services/AudioManager.swift` | **框架就绪，无素材** | 需要 6 个文件：`land` `clear` `chain` `turn` `levelCleared` `overflow`，放进 bundle 的 `Sounds/` 目录。没文件时静默，不会崩 |
-| 背景音乐 | 同上 | **框架就绪，无素材** | 文件名 `music`，循环播放，音量 0.35 |
+| 音效 + 音乐 | `Services/AudioManager.swift` + `Rhythm/` | 可用，**全部代码合成** | 启动时离线合成，不带任何音频素材。详见 5.1 |
+| 素材覆盖 | 同上 | 可选 | 往 bundle 的 `Sounds/` 放同名文件（`tap` `turn` `land` `clear` `chain` `stab` `whoosh` `lapse` `levelCleared` `overflow` `ui` `enter` `back` `tick` `stamp` `best` `music`）就替换掉对应的合成音；替换音立即播放，不对齐节拍网格 |
 | 触感反馈 | `Services/HapticsManager.swift` | 可用 | 不需要素材，已经有手感 |
 | 进度存档 | `Services/ProgressStore.swift` | 可用 | UserDefaults，存最高分 + 每关最佳 + 已通关列表 |
 | 关卡解锁 | `ProgressStore.isUnlocked` | 可用 | 线性解锁，通一关开一关 |
 | 中英双语 | `Resources/*.lproj` | 可用 | 加语言只要加一个 `.lproj` |
+
+### 5.1 音频系统（玩家也是乐手）
+
+124 BPM，C 大调王道进行（Fmaj7–G7–Em7–Am7），8 小节循环（约 15.5 秒），立体声，16 分音符带 swing。所有声音都在 `Rhythm/SoundDesign.swift` 里用代码合成，用 `tools/render-audio.sh` 可以导出成 WAV 直接听。
+
+核心思路来自成功的音游/音乐游戏（Lumines、Tetris Effect、Rez 一类）：**玩家触发的每个音都编进音乐里**。点击时立刻响一个干脆的木鱼声保证手感，同时在音乐的下一个 16 分音符上弹出一个当前和弦里的音；消除时立刻响冲击声，和弦 stab 落在网格上。所以怎么点都像踩在拍子上。
+
+| 内容 | 怎么响 | 代码位置 | 砍掉难度 |
+|---|---|---|---|
+| 音乐·核心层 | 底鼓 + 切分合成贝斯（共振滤波）+ FM 电钢琴反拍 + 柔和 pad，被底鼓侧链压缩，混响 | `SoundDesign.renderCore` | 低：音量设 0 即可 |
+| 音乐·律动层 | 808 金属踩镲（开/闭、带力度浮动）+ 沙锤 + 2、4 拍拍手 + 第 8 小节军鼓过门 + 循环开头的镲 | `renderDrive` | 低 |
+| 音乐·闪光层 | 8 小节五声音阶主旋律（FM pluck + 附点乒乓延迟）+ 后半段拨弦琶音 | `renderSparkle` | 低 |
+| 层的混音 | 菜单静音 / 游戏随强度推进 / 暂停压低并低通 / 结算交给结算音 | `AudioManager.layerTargets(for:)`、`musicCutoff(for:)` | 低 |
+| 点击 | 木鱼声立即响；音符取当前和弦的音阶梯，左点往上走、右点往下走，量化到下一个 16 分音符；左右声像 | `Effect.tap`、`Effect.turn(note:)`、`SoundDesign.turnNote` | 低 |
+| 消除 | 立即：低频冲击 + 拍手声（连击高时加镲）；网格上：当前和弦的 supersaw stab，每级连击升一个转位（最多 6 级）；≥5 块加一声镲 | `Effect.clear(chain:)`、`Effect.stab(chain:chord:)` | 低 |
+| 过关 | 音乐在下一拍切掉，IV–V–I 铜管式 stab + 镲 + 上行铃音 | `Effect.levelCleared`、`AudioManager.endRun` | 低 |
+| 失败 | 和弦降调掉电声，音乐同时"磁带停转"（变速 1→0.25 并淡出） | `Effect.fail`、`AudioManager.endRun` | 低 |
+| 开始一局 | 拔刀声：梳状滤波扫频的刮擦 + 钢的泛音 + 低频 | `Effect.enter` | 低 |
+| 结算 | 印章落下、分数滚动的 tick、新纪录三音铃 | `Effect.stamp`、`.tick`、`.best` | 低 |
+| 节拍时钟 | 画面每一帧都读同一个时钟，动效和音乐对齐；每局从第 1 小节开始 | `Rhythm/BeatClock.swift`，`AudioManager.beatPosition(at:)` | 高：画面动效和音符量化全靠它 |
+
+行为：`ambient` 模式，不会打断用户自己在放的音乐；别的 App 在放歌时自动静音背景音乐只留音效；切后台暂停，回来重新开始。
+
+### 5.2 画面动效
+
+全部在 `Rendering/Effects.swift`（状态）+ `Rendering/CombRenderer.swift`（绘制）。都是 Canvas 直接画，不用图片。
+
+| 动效 | 何时出现 | 跟节拍 | 砍掉难度 |
+|---|---|---|---|
+| 点按：半边泛光 + 六边形波纹 + 蜂巢轻微回弹 | 每次点左/右 | 声音同一帧 | 低 |
+| 节拍环 + 彗星播放头 | 一直在，每小节转一圈 | 是 | 低 |
+| 腔室波纹 | 每拍从中心往外扫一次 | 是 | 低 |
+| 中心心跳 | 每拍一跳，重拍更亮 | 是 | 低 |
+| 声呐环 | 每小节一圈 | 是 | 低 |
+| 背景光点（34 个） | 一直在缓慢漂 | 重拍时一闪 | 低 |
+| 消除：粒子 + 冲击环 + 火花 + 闪屏 | 消除时，连击越高越猛 | — | 低 |
+| 落地火花 | 块落定 | — | 低 |
+| 危险：外框红色脉冲 + 暗角 | 最高的一列接近顶部 | 半拍一闪 | 低 |
+| 失败：颜色抽干 | 游戏结束 | — | 低 |
+| 分数跳动 / 标题呼吸 | 分数变化 / 主菜单 | 标题跟节拍 | 低 |
+| 主菜单演示盘 | 主菜单背景，每小节转一次 | 是 | 低：删 `AttractBoard` |
+
+性能：粒子上限 420，按颜色×透明度批量画；模拟器 Debug 包实测稳定 60 fps，**真机还没测**。
 
 ---
 
@@ -148,3 +191,9 @@
 
 ### 换配色
 往 `Rendering/Theme.swift` 的 `Theme.all` 加一套，然后把关卡的 `themeName` 指过去。`CellColor` 是身份不是颜色，所以改配色碰不到规则和测试。
+
+### 调声音
+音色、音量、节奏型都在 `Rhythm/SoundDesign.swift`；BPM 改 `SoundDesign.bpm`（画面动效会自动跟着变）。改完运行 `tools/render-audio.sh`，在 `build/audio-preview/` 听 WAV，`demo-run.wav` 是一段按游戏逻辑（点击量化到网格、过关切音乐）模拟的对局，`demo-fail.wav` 是失败时的磁带停转。
+
+### 调动效
+强度、颜色、数量在 `Rendering/Effects.swift`（`tap`、`handle`、`particleLimit`），怎么画在 `Rendering/CombRenderer.swift`，配色在 `Rendering/Theme.swift`。

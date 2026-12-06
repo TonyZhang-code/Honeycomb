@@ -39,8 +39,9 @@ palette and no layout with Hextris. Every file in `Honeycomb/` was rewritten.
 | Landing feedback | per-lane shake list | one decaying nudge vector |
 | Entry animation | block grows from a sliver | cell fades in, then travels |
 | Chain indicator | segments draining round the outer hexagon | a ring sweeping around the hub |
-| Palette | `#e74c3c #f1c40f #3498db #2ecc71` | honey, rose, dusk, leaf — see `Theme.swift` |
-| Structure colours | cool grey and navy | warm paper, wax and dark bark |
+| Palette | `#e74c3c #f1c40f #3498db #2ecc71` | amber, mint, coral, cobalt — see `Theme.swift` |
+| Structure colours | cool grey and navy | deep violet backdrop, glowing rim and hub |
+| Audio | recorded music and effects | none recorded: every note is synthesized in code (`Rhythm/`), beat-synced to the visuals |
 | Levels, objectives, themes, progression | none | the whole `LevelDefinition` system |
 
 ### What is the same, and why that is fine

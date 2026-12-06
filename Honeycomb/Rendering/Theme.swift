@@ -1,89 +1,179 @@
 import SwiftUI
 
+/// A colour as three numbers, so the theme can derive lighter and deeper
+/// shades from one base instead of listing every shade by hand.
+public struct RGB: Equatable, Sendable {
+    public var r: Double
+    public var g: Double
+    public var b: Double
+
+    public init(_ r: Double, _ g: Double, _ b: Double) {
+        self.r = r; self.g = g; self.b = b
+    }
+
+    /// `RGB(hex: 0xFF2E63)`.
+    public init(hex: UInt32) {
+        self.init(Double((hex >> 16) & 0xFF) / 255,
+                  Double((hex >> 8) & 0xFF) / 255,
+                  Double(hex & 0xFF) / 255)
+    }
+
+    public var color: Color { Color(red: r, green: g, blue: b) }
+
+    public func opacity(_ alpha: Double) -> Color { color.opacity(alpha) }
+
+    /// Moves `amount` of the way to `other`.
+    public func mixed(with other: RGB, _ amount: Double) -> RGB {
+        let t = min(1, max(0, amount))
+        return RGB(r + (other.r - r) * t, g + (other.g - g) * t, b + (other.b - b) * t)
+    }
+
+    public func lighter(_ amount: Double) -> RGB { mixed(with: RGB(1, 1, 1), amount) }
+    public func deeper(_ amount: Double) -> RGB { mixed(with: RGB(0, 0, 0), amount) }
+
+    public static let white = RGB(1, 1, 1)
+    public static let black = RGB(0, 0, 0)
+
+    /// WCAG relative luminance, 0 (black) to 1 (white).
+    public var luminance: Double {
+        func linear(_ c: Double) -> Double {
+            c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    }
+}
+
+/// Everything needed to paint one cell colour.
+///
+/// Cells are flat, cel-shaded blocks: a lit band along the outer edge, the
+/// body, and a shaded band along the inner edge, with hard steps between
+/// them rather than a soft gradient. That is how a block reads as a solid
+/// object at a glance, which is what a puzzle piece needs to do.
+public struct CellLook: Equatable, Sendable {
+    public let base: RGB
+    /// Lighter than the base, for text and highlights in this colour.
+    public let highlight: RGB
+    /// The three hard bands, outer edge to inner edge.
+    public let body: Gradient
+
+    public init(base: RGB) {
+        self.base = base
+        self.highlight = base.lighter(0.3)
+        let lit = base.lighter(0.42).color
+        let shade = base.deeper(0.28).color
+        self.body = Gradient(stops: [
+            .init(color: lit, location: 0),
+            .init(color: lit, location: 0.2),
+            .init(color: base.color, location: 0.2),
+            .init(color: base.color, location: 0.8),
+            .init(color: shade, location: 0.8),
+            .init(color: shade, location: 1),
+        ])
+    }
+}
+
 /// Every colour the game draws, in one place. Add a theme to `Theme.all` and
 /// point a level's `themeName` at it to re-skin without touching the rules.
+///
+/// The look is flat and committed: one ground colour, one brand colour, one
+/// ink, and the cells. No glow, no gradients on the chrome. Each stage group
+/// gets its own skin the way a rhythm game gives each song its own stage.
 public struct Theme: Sendable, Equatable {
     public var name: String
 
-    public var background: Color
-    /// The waxy frame the cells stack inside.
-    public var rim: Color
-    /// The hub at the centre of the comb.
-    public var hub: Color
-    /// A slightly lighter inlay on the hub, for depth.
-    public var hubInlay: Color
-    public var primaryText: Color
-    public var secondaryText: Color
+    /// The flat field everything sits on.
+    public var ground: RGB
+    /// The two shades of the six wedges that radiate from the comb.
+    public var wedgeLight: RGB
+    public var wedgeDark: RGB
+    /// The brand colour: rim, hub, primary buttons, the score's kick.
+    public var accent: RGB
+    /// Text and bright structure.
+    public var ink: RGB
+    /// Secondary text and quiet labels.
+    public var muted: RGB
+    /// Empty chambers, rules, inactive structure.
+    public var line: RGB
+    /// Warns of a nearly full comb.
+    public var danger: RGB
 
-    /// Cell fills, keyed by identity.
-    public var cellColors: [CellColor: Color]
-    /// Muted variants, used on menus and while the board is idle.
-    public var cellMuted: [CellColor: Color]
+    /// Cell base colours. Besides their hues they are spaced in lightness,
+    /// gold lightest and blue deepest, so neighbours stay apart for players
+    /// who see hue poorly.
+    public var cells: [CellColor: RGB]
+
+    public func look(for cell: CellColor) -> CellLook {
+        CellLook(base: cells[cell] ?? RGB(0.5, 0.5, 0.5))
+    }
 
     public func color(for cell: CellColor) -> Color {
-        cellColors[cell] ?? .gray
+        (cells[cell] ?? RGB(0.5, 0.5, 0.5)).color
     }
 
-    public func muted(for cell: CellColor) -> Color {
-        cellMuted[cell] ?? color(for: cell).opacity(0.4)
-    }
+    public var background: Color { ground.color }
+    public var primaryText: Color { ink.color }
+    public var secondaryText: Color { muted.color }
+    /// The panel colour for cards that sit on the ground.
+    public var panel: RGB { ground.lighter(0.06) }
 
     // MARK: Built-in themes
 
-    /// Warm paper and wax: the default look.
-    public static let comb = Theme(
-        name: "comb",
-        background:    Color(red: 0.984, green: 0.969, blue: 0.937),
-        rim:           Color(red: 0.890, green: 0.851, blue: 0.776),
-        hub:           Color(red: 0.227, green: 0.196, blue: 0.157),
-        hubInlay:      Color(red: 0.302, green: 0.263, blue: 0.212),
-        primaryText:   Color(red: 0.227, green: 0.196, blue: 0.157),
-        secondaryText: Color(red: 0.510, green: 0.467, blue: 0.408),
-        cellColors: [
-            .honey: Color(red: 0.949, green: 0.663, blue: 0.231),
-            .rose:  Color(red: 0.839, green: 0.200, blue: 0.424),
-            .dusk:  Color(red: 0.486, green: 0.361, blue: 1.000),
-            .leaf:  Color(red: 0.122, green: 0.616, blue: 0.420),
-        ],
-        cellMuted: [
-            .honey: Color(red: 0.933, green: 0.855, blue: 0.722),
-            .rose:  Color(red: 0.918, green: 0.773, blue: 0.820),
-            .dusk:  Color(red: 0.820, green: 0.788, blue: 0.945),
-            .leaf:  Color(red: 0.741, green: 0.859, blue: 0.800),
-        ]
+    private static let cellColours: [CellColor: RGB] = [
+        .honey: RGB(hex: 0xFFC52E),   // amber, the lightest
+        .leaf:  RGB(hex: 0x1ED6A6),   // mint
+        .rose:  RGB(hex: 0xFF4F64),   // coral
+        .dusk:  RGB(hex: 0x3D6CFF),   // cobalt, the deepest
+    ]
+
+    /// Amber on warm black: the house colours, and the first four stages.
+    public static let hive = Theme(
+        name: "hive",
+        ground: RGB(hex: 0x15120E),
+        wedgeLight: RGB(hex: 0x221D16),
+        wedgeDark: RGB(hex: 0x1A1611),
+        accent: RGB(hex: 0xFFAE00),
+        ink: RGB(hex: 0xF4ECDD),
+        muted: RGB(hex: 0x968D7E),
+        line: RGB(hex: 0x5A5142),
+        danger: RGB(hex: 0xFF3B2F),
+        cells: cellColours
     )
 
-    /// The same comb after dark.
-    public static let dusk = Theme(
-        name: "dusk",
-        background:    Color(red: 0.086, green: 0.071, blue: 0.055),
-        rim:           Color(red: 0.192, green: 0.165, blue: 0.129),
-        hub:           Color(red: 0.133, green: 0.114, blue: 0.090),
-        hubInlay:      Color(red: 0.208, green: 0.180, blue: 0.141),
-        primaryText:   Color(red: 0.961, green: 0.941, blue: 0.902),
-        secondaryText: Color(red: 0.639, green: 0.600, blue: 0.541),
-        cellColors: [
-            .honey: Color(red: 1.000, green: 0.745, blue: 0.294),
-            .rose:  Color(red: 0.937, green: 0.333, blue: 0.549),
-            .dusk:  Color(red: 0.600, green: 0.502, blue: 1.000),
-            .leaf:  Color(red: 0.235, green: 0.761, blue: 0.541),
-        ],
-        cellMuted: [
-            .honey: Color(red: 0.400, green: 0.318, blue: 0.157),
-            .rose:  Color(red: 0.384, green: 0.176, blue: 0.251),
-            .dusk:  Color(red: 0.263, green: 0.231, blue: 0.424),
-            .leaf:  Color(red: 0.137, green: 0.325, blue: 0.247),
-        ]
+    /// Vermilion on scorched brown, for the stage against the clock.
+    public static let ember = Theme(
+        name: "ember",
+        ground: RGB(hex: 0x180D0B),
+        wedgeLight: RGB(hex: 0x2A1510),
+        wedgeDark: RGB(hex: 0x1F100C),
+        accent: RGB(hex: 0xFF5A2B),
+        ink: RGB(hex: 0xF7E9DE),
+        muted: RGB(hex: 0x9C877C),
+        line: RGB(hex: 0x5E3C31),
+        danger: RGB(hex: 0xFFD23A),
+        cells: cellColours
     )
 
-    public static let all: [Theme] = [.comb, .dusk]
+    /// Ice blue on navy, for the night shift.
+    public static let night = Theme(
+        name: "night",
+        ground: RGB(hex: 0x0A0F1E),
+        wedgeLight: RGB(hex: 0x141C33),
+        wedgeDark: RGB(hex: 0x0E1527),
+        accent: RGB(hex: 0x9CC8FF),
+        ink: RGB(hex: 0xEEF2FA),
+        muted: RGB(hex: 0x7E8AA6),
+        line: RGB(hex: 0x37425F),
+        danger: RGB(hex: 0xFF4F64),
+        cells: cellColours
+    )
+
+    public static let all: [Theme] = [.hive, .ember, .night]
 
     public static func named(_ name: String) -> Theme {
-        all.first { $0.name == name } ?? .comb
-    }
-
-    /// The colour scheme a theme reads best in.
-    public var preferredColorScheme: ColorScheme {
-        self == .dusk ? .dark : .light
+        switch name {
+        case "comb", "neon":       return .hive    // names used by earlier looks
+        case "dusk", "midnight":   return .night
+        default:                   return all.first { $0.name == name } ?? .hive
+        }
     }
 }

@@ -26,12 +26,40 @@ public struct CombGeometry {
     /// How much of the shorter screen edge the comb occupies.
     public static let fill: CGFloat = 0.88
 
+    /// The size of the view this geometry maps onto.
+    public let size: CGSize
+
     public init(size: CGSize, balance: Balance) {
         self.balance = balance
+        self.size = size
         self.centre = CGPoint(x: size.width / 2, y: size.height / 2)
         let shorter = min(size.width, size.height)
         let span = CGFloat(balance.rimRadius) * 2
         self.scale = span > 0 ? (shorter * Self.fill) / span : 1
+    }
+
+    /// Fits the comb inside `fit` while the view itself is `size`, so the
+    /// backdrop can fill the whole screen with the comb in one part of it.
+    public init(size: CGSize, balance: Balance, fitting fit: CGRect) {
+        self.balance = balance
+        self.size = size
+        self.centre = CGPoint(x: fit.midX, y: fit.midY)
+        let shorter = min(fit.width, fit.height)
+        let span = CGFloat(balance.rimRadius) * 2
+        self.scale = span > 0 ? (shorter * Self.fill) / span : 1
+    }
+
+    private init(centre: CGPoint, scale: CGFloat, size: CGSize, balance: Balance) {
+        self.centre = centre
+        self.scale = scale
+        self.size = size
+        self.balance = balance
+    }
+
+    /// The same mapping, zoomed about the centre. Used to make the comb
+    /// "punch" on a hit without moving anything in the engine.
+    public func scaled(by factor: CGFloat) -> CombGeometry {
+        CombGeometry(centre: centre, scale: scale * factor, size: size, balance: balance)
     }
 
     public func point(x: Double, y: Double, nudge: CombNudge = .still) -> CGPoint {
@@ -53,7 +81,8 @@ public struct CombGeometry {
                          depth: Double,
                          gap: Double,
                          angleDegrees: Double,
-                         nudge: CombNudge = .still) -> Path {
+                         nudge: CombNudge = .still,
+                         cornerRadius: Double = 0) -> Path {
         let inset = gap / 2
         let inner = distance + inset
         let outer = distance + depth - inset
@@ -77,15 +106,45 @@ public struct CombGeometry {
             (-outerWidth / 2, -halfDepth),
         ]
 
-        var path = Path()
-        for (index, corner) in corners.enumerated() {
+        let points = corners.map { corner -> CGPoint in
             let rx = cos(radians) * corner.0 - sin(radians) * corner.1
             let ry = sin(radians) * corner.0 + cos(radians) * corner.1
-            let p = point(x: baseX + rx, y: baseY + ry, nudge: nudge)
-            if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
+            return point(x: baseX + rx, y: baseY + ry, nudge: nudge)
+        }
+
+        var path = Path()
+        let radius = length(cornerRadius)
+        if radius <= 0 {
+            path.addLines(points)
+            path.closeSubpath()
+            return path
+        }
+        // Round each corner by arcing between its two edges, starting from the
+        // middle of the last edge so the outline closes smoothly.
+        let last = points[points.count - 1]
+        path.move(to: CGPoint(x: (last.x + points[0].x) / 2, y: (last.y + points[0].y) / 2))
+        for index in points.indices {
+            let corner = points[index]
+            let next = points[(index + 1) % points.count]
+            path.addArc(tangent1End: corner, tangent2End: next, radius: radius)
         }
         path.closeSubpath()
         return path
+    }
+
+    /// The midpoints of a cell's outer and inner edges, in view space. A
+    /// gradient between them lights the cell from outside in, whichever way
+    /// it faces.
+    public func cellAxis(distance: Double,
+                         depth: Double,
+                         gap: Double,
+                         angleDegrees: Double,
+                         nudge: CombNudge = .still) -> (outer: CGPoint, inner: CGPoint) {
+        let radians = angleDegrees * .pi / 180
+        let outerReach = distance + depth - gap / 2
+        let innerReach = distance + gap / 2
+        return (point(x: sin(radians) * outerReach, y: -cos(radians) * outerReach, nudge: nudge),
+                point(x: sin(radians) * innerReach, y: -cos(radians) * innerReach, nudge: nudge))
     }
 
     /// The six corners of a regular hexagon, in view space.

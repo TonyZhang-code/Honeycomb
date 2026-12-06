@@ -3,10 +3,15 @@
 "app.tagline" = "Turn the comb. Match three.";
 
 /* Menu */
-"menu.endless" = "Endless";
-"menu.levels" = "Levels";
-"menu.settings" = "Settings";
-"menu.best" = "Best score: %d";
+"menu.kicker" = "HEX RHYTHM PUZZLE";
+"menu.contents" = "CONTENTS";
+"menu.endless" = "ENDLESS";
+"menu.levels" = "CAMPAIGN";
+"menu.levels.kicker" = "STAGE INDEX";
+"menu.levels.detail" = "%1$d OF %2$d STAGES CLEARED";
+"menu.settings" = "SETTINGS";
+"menu.settings.detail" = "SOUND / HAPTICS / PROGRESS";
+"menu.best.label" = "BEST SCORE";
 
 /* Levels */
 "levels.footer" = "Clear a level to unlock the next one.";
@@ -38,6 +43,7 @@
 "pause.resume" = "Resume";
 "pause.restart" = "Restart";
 "pause.quit" = "Quit to menu";
+"pause.objective" = "GOAL";
 
 /* Results */
 "result.cleared" = "Level cleared";
@@ -64,3 +70,18 @@
 
 /* Results */
 "result.outOfTime" = "Out of time";
+
+/* Look */
+"app.localName" = "";
+"hud.score" = "SCORE";
+"hud.time" = "TIME";
+
+/* Stages and results */
+"stage.label" = "Stage %1$d · %2$@";
+"menu.levels.done" = "Every stage cleared";
+"menu.endless.best" = "Best %d";
+"result.next" = "Next stage";
+"result.finalStage" = "Every stage cleared";
+"common.back" = "Back";
+"common.on" = "On";
+"common.off" = "Off";

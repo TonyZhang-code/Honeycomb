@@ -3,10 +3,15 @@
 "app.tagline" = "转动蜂巢，三连消除。";
 
 /* Menu */
+"menu.kicker" = "六边节奏消除";
+"menu.contents" = "目录";
 "menu.endless" = "无尽模式";
-"menu.levels" = "关卡";
+"menu.levels" = "闯关模式";
+"menu.levels.kicker" = "关卡一览";
+"menu.levels.detail" = "已通关 %1$d / %2$d 关";
 "menu.settings" = "设置";
-"menu.best" = "最高分：%d";
+"menu.settings.detail" = "音效 / 触感 / 进度";
+"menu.best.label" = "最高分";
 
 /* Levels */
 "levels.footer" = "通关一关即可解锁下一关。";
@@ -38,6 +43,7 @@
 "pause.resume" = "继续";
 "pause.restart" = "重新开始";
 "pause.quit" = "返回主菜单";
+"pause.objective" = "目标";
 
 /* Results */
 "result.cleared" = "通关";
@@ -56,10 +62,26 @@
 "settings.levelsCleared" = "已通关数";
 "settings.reset" = "重置进度";
 "settings.resetConfirm" = "要清除所有分数与关卡进度吗？";
-"settings.about" = "《蜂巢消消乐》为独立实现。六边形消除是由来已久的玩法品类，本作未使用任何其他游戏的代码或美术资源。";
+"settings.about" = "关于";
+"settings.credits" = "《蜂巢消消乐》为独立实现。六边形消除是由来已久的玩法品类，本作未使用任何其他游戏的代码或美术资源。";
 
 /* Common */
 "common.cancel" = "取消";
 
 /* Results */
 "result.outOfTime" = "时间到";
+
+/* Look */
+"app.localName" = "蜂巢消消乐";
+"hud.score" = "分数";
+"hud.time" = "用时";
+
+/* Stages and results */
+"stage.label" = "第 %1$d 关 · %2$@";
+"menu.levels.done" = "全部关卡已通关";
+"menu.endless.best" = "最高 %d";
+"result.next" = "下一关";
+"result.finalStage" = "全部关卡通关";
+"common.back" = "返回";
+"common.on" = "开";
+"common.off" = "关";

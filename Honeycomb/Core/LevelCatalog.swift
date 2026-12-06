@@ -64,7 +64,8 @@ public struct LevelCatalog {
             speedScale: 1.1,
             creationScale: 1.1,
             rampSeconds: 200,
-            rows: 5
+            rows: 5,
+            themeName: "ember"
         ),
         LevelDefinition(
             id: "L06",
@@ -74,9 +75,28 @@ public struct LevelCatalog {
             creationScale: 1.2,
             rampSeconds: 150,
             openingIntensity: 0.25,
-            themeName: "dusk"
+            themeName: "night"
         ),
     ]
+
+    /// The menu's self-playing board: a few cells on every face, no two
+    /// neighbours alike so nothing ever clears, and nothing new ever falls.
+    public static let showcase: LevelDefinition = {
+        let heights = [3, 2, 3, 1, 2, 3]
+        let palette = CellColor.allCases
+        var cells: [LevelDefinition.SeededCell] = []
+        for (face, height) in heights.enumerated() {
+            for row in 0..<height {
+                cells.append(.init(face: face, color: palette[(face + 2 * row) % palette.count]))
+            }
+        }
+        return LevelDefinition(id: "showcase",
+                               name: "",
+                               objective: .endless,
+                               creationScale: 1e-9,
+                               seededCells: cells,
+                               seed: 1)
+    }()
 
     /// Every level, preferring a bundled `Levels.json` when present.
     public static func all(bundle: Bundle = .main) -> [LevelDefinition] {

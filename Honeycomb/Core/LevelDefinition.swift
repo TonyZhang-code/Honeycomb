@@ -96,7 +96,7 @@ public struct LevelDefinition: Codable, Sendable, Identifiable, Equatable {
                 openingIntensity: Double = 0,
                 rows: Int? = nil,
                 seededCells: [SeededCell] = [],
-                themeName: String = "comb",
+                themeName: String = "hive",
                 seed: UInt64? = nil) {
         self.id = id
         self.name = name

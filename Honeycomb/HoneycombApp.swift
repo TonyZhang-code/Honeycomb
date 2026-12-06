@@ -8,7 +8,10 @@ struct HoneycombApp: App {
         WindowGroup {
             MainMenuView()
                 .environmentObject(progress)
-                .preferredColorScheme(.light)
+                .preferredColorScheme(.dark)
+                .tint(Theme.hive.accent.color)
+                // Render the music at launch, so the menu already has a beat.
+                .task { AudioManager.shared.prepare() }
         }
     }
 }
