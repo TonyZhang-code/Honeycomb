@@ -212,10 +212,9 @@ func measure(_ string: String, _ font: NSFont, tracking: CGFloat = 0) -> CGFloat
 /// The beat bar the game rules across the top of a run: leaning dashes on
 /// the sixteenth grid, the ones already played lit in the house colour.
 func beatBar(_ ctx: CGContext, from x0: CGFloat, to x1: CGFloat, y: CGFloat, h: CGFloat,
-             played: Double) {
-    let count = 44
+             played: Double, count: Int = 76) {
     let pitch = (x1 - x0) / CGFloat(count)
-    let w = pitch * 0.56
+    let w = pitch * 0.5
     let lean = h * 0.55
     for i in 0..<count {
         let x = x0 + CGFloat(i) * pitch
@@ -233,19 +232,22 @@ func beatBar(_ ctx: CGContext, from x0: CGFloat, to x1: CGFloat, y: CGFloat, h: 
 /// The spectrum that stands along the foot of the game, driven by the
 /// music. Fixed levels, so the picture is the same every time it is drawn.
 func spectrum(_ ctx: CGContext, from x0: CGFloat, to x1: CGFloat, base: CGFloat,
-              unit: CGFloat) {
+              unit: CGFloat, count: Int = 64) {
     let levels: [CGFloat] = [
         0.18, 0.44, 0.30, 0.68, 0.92, 0.50, 0.34, 0.74, 1.00, 0.58, 0.26, 0.46,
         0.84, 0.38, 0.22, 0.56, 0.96, 0.42, 0.28, 0.70, 0.52, 0.20, 0.36, 0.62,
         0.88, 0.40, 0.24, 0.60, 0.98, 0.48, 0.30, 0.66,
     ]
     let tint = [Hive.honey, Hive.leaf, Hive.rose, Hive.dusk]
-    let pitch = (x1 - x0) / CGFloat(levels.count)
-    let w = pitch * 0.5
+    let pitch = (x1 - x0) / CGFloat(count)
+    let w = pitch * 0.46
+    // More bars than the table has: stepping by five walks the whole table
+    // before it comes back round, so the run does not read as a loop.
     // The loud bars take the cell colours in turn, so all four show up
     // rather than whichever one the index happened to land on.
     var loud = 0
-    for (i, level) in levels.enumerated() {
+    for i in 0..<count {
+        let level = levels[(i * 5) % levels.count]
         let h = unit * (0.35 + level * 3.4)
         var colour = Hive.accent
         if level > 0.58 {
@@ -279,58 +281,61 @@ func stroke(_ ctx: CGContext, _ path: CGPath, _ colour: CGColor, _ width: CGFloa
 
 // MARK: The banner
 
-/// `fit` is how much of the shorter side the board's rim takes up, and
-/// `keep` the share of the width the placement is sure to show.
+/// `safe` is Apple's art safe area for this placement, in pixels.
 ///
-/// App Store Connect does not show this asset whole: it cuts it down, and
-/// again for each placement it draws it in. The first cut of this went wide
-/// — name hard left, board hard right — and both placements ate the name.
-/// So the name and the board are now one lockup, measured and **centred**,
-/// shrunk until the pair fits inside `keep` of the width. Whatever the real
-/// crop turns out to be, it takes margin off the sides, not letters.
-func hero(_ width: Int, _ height: Int, fit: CGFloat, keep: CGFloat) -> CGImage {
+/// The App Store crops these assets per device and orientation, and the
+/// first two cuts of this guessed at how much: both came back with the
+/// name sliced to `ONEY / OMB`. Apple states it outright instead —
+/// "Creative assets specifications" gives each placement a safe rectangle
+/// and says to keep key artwork inside it, with background art free to run
+/// to the edges. So the name, the board and the rhythm HUD are all laid
+/// out inside `safe`; the wedges, scanlines and beat waves are the
+/// auxiliary art that fills the rest and is expendable.
+func hero(_ width: Int, _ height: Int, safe: CGRect) -> CGImage {
     let W = CGFloat(width), H = CGFloat(height)
     let reach = max(W, H) * 1.3
     // The comb is turning: everything that turns with it is offset.
     let turn = 12.0
     let lean: CGFloat = 0.21     // about 12 degrees, as `Font.display` leans
 
-    // How wide each half of the lockup comes out, for a given scale.
-    func discR(_ u: CGFloat) -> CGFloat {
-        // Rim corner to centre, then out to the first beat wave, which is
-        // what the eye reads as the board's edge.
+    /// The board's rim radius at a given scale: corner to centre, so the
+    /// flat-topped hexagon is `2r` across and `√3·r` tall. Laying out on
+    /// the rim rather than on the outermost beat wave is what finally made
+    /// the board read as big as the name — the waves are nearly invisible,
+    /// so sizing to them left the board looking shrunken and off-centre.
+    func rimOf(_ u: CGFloat) -> CGFloat {
         let hubIn: CGFloat = 150 * u * CGFloat(sqrt(3.0)) / 2
         let limit: CGFloat = hubIn + 256 * u
-        let rim: CGFloat = limit * 2 / CGFloat(sqrt(3.0))
-        return rim * 1.16
+        return limit * 2 / CGFloat(sqrt(3.0))
     }
     func wordmarkW(_ f: CGFloat) -> CGFloat {
         let big = displayFont(f)
         return max(measure("HONEY", big), measure("COMB", big)) + f * lean * 0.72
     }
 
-    // The rim works out at 0.8704 * 1024 units across, so this lands the
-    // board on `fit` of the shorter side whatever shape is asked for.
-    var u = min(W, H) / 1024 * (fit / 0.8704)
-    var f = H * 0.142
-    let gap = W * 0.045
-    let band = W * keep
-    // Fit the pair into most of the band, not all of it: filling it edge to
-    // edge leaves the H of HONEY touching the cut.
-    let room = band * 0.86
-    let want = wordmarkW(f) + gap + 2 * discR(u)
-    if want > room {                     // shrink the pair, never grow it
-        let k = room / want
-        u *= k
-        f *= k
-    }
-    let wmW = wordmarkW(f)
-    let disc = discR(u)
-    let x0 = (W - (wmW + gap + 2 * disc)) / 2   // the wordmark's left edge
+    // The safe box, and the strip of it the lockup gets: the beat bar takes
+    // the top of the box and the spectrum the bottom, so the name and the
+    // board sit between them.
+    let cx = safe.midX
+    let lockTop = safe.minY + safe.height * 0.11
+    let lockBottom = safe.minY + safe.height * 0.82
+    let band = lockBottom - lockTop
+    let cy = (lockTop + lockBottom) / 2
+    let gap = safe.width * 0.045
+
+    // The board stands as tall as the strip allows, and the name takes what
+    // is left of the width — capped, because the board is the hero here.
+    let rimR = band / CGFloat(sqrt(3.0))
+    let u = rimR / rimOf(1)
+    let wmW = min(safe.width - 2 * rimR - gap, 2 * rimR * 1.3)
+    // Set the name to that width, then cap it so three lines and the chips
+    // still clear the strip.
+    let f = min(100 * wmW / wordmarkW(100), band / 2.5)
+    let x0 = cx - (wordmarkW(f) + gap + 2 * rimR) / 2   // the name's left edge
 
     return canvas(width, height) { ctx in
-        // Board to the right of the name, the pair sitting on the middle.
-        let c = CGPoint(x: x0 + wmW + gap + disc, y: H / 2)
+        // Board to the right of the name, the pair centred in the safe box.
+        let c = CGPoint(x: x0 + wordmarkW(f) + gap + rimR, y: cy)
 
         let hubR = 150 * u
         let hubIn = hubR * sqrt(3) / 2
@@ -356,14 +361,17 @@ func hero(_ width: Int, _ height: Int, fit: CGFloat, keep: CGFloat) -> CGImage {
 
         // Scanlines, as on the game's own background: hairlines on the beat
         // grid, fading out towards the edges of a wide frame.
-        let step = 46 * u
+        // Pitched off the frame, not off the board: the board's scale now
+        // follows the safe area, and tying the grid to it turned these into
+        // noise on the wider placements.
+        let step = H * 0.028
         var y = step / 2
         while y < H {
             let t = 1 - abs(y - H / 2) / (H / 2)
             let p = CGMutablePath()
             p.move(to: CGPoint(x: 0, y: y))
             p.addLine(to: CGPoint(x: W, y: y))
-            stroke(ctx, p, Hive.line.cg(0.055 + 0.05 * Double(t)), 2 * u)
+            stroke(ctx, p, Hive.line.cg(0.055 + 0.05 * Double(t)), max(1, H * 0.0012))
             y += step
         }
 
@@ -379,9 +387,15 @@ func hero(_ width: Int, _ height: Int, fit: CGFloat, keep: CGFloat) -> CGImage {
         // Beat waves leaving the rim; the nearer one just landed, so it is
         // the brighter and the thicker.
         let wave = Hive.line.mixed(Hive.accent, 0.35)
-        stroke(ctx, hexagon(c, rimR * 1.16, angle: 30), wave.cg(0.7), 11 * u)
-        stroke(ctx, hexagon(c, rimR * 1.44, angle: 30), wave.cg(0.34), 7 * u)
-        stroke(ctx, hexagon(c, rimR * 1.78, angle: 30), wave.cg(0.15), 5 * u)
+        // The outer two carry no weight in the safe area; they are there to
+        // give the auxiliary art some of the game's own structure instead
+        // of leaving the corners of a wide frame flat.
+        for (reachR, alpha, width) in [(1.16, 0.7, 11.0), (1.44, 0.34, 7.0),
+                                       (1.78, 0.15, 5.0), (2.40, 0.09, 4.0),
+                                       (3.20, 0.05, 4.0)] {
+            stroke(ctx, hexagon(c, rimR * CGFloat(reachR), angle: 30),
+                   wave.cg(alpha), CGFloat(width) * u)
+        }
 
         // What is lodged on each face, hub outward. Face f points
         // turn + 30 + 60f degrees off the hub.
@@ -445,13 +459,17 @@ func hero(_ width: Int, _ height: Int, fit: CGFloat, keep: CGFloat) -> CGImage {
         // across a run, and the spectrum the music drives along its foot.
         // They are what makes this a picture of a rhythm game rather than a
         // picture of a board.
-        // They run the kept band, not the file, so the crop gets a whole
-        // bar rather than a bar with its ends cut off.
-        let hudL = (W - band) / 2, hudR = (W + band) / 2
+        // Both sit inside the safe box — a crop that loses the beat is a
+        // crop that loses the point — but they are drawn wider than it, so
+        // what the box shows is the middle of a run rather than a tidy
+        // little bar floating in the frame.
+        let hudL = cx - safe.width * 1.15, hudR = cx + safe.width * 1.15
         beatBar(ctx, from: hudL, to: hudR,
-                y: H * 0.085, h: H * 0.022, played: 0.42)
+                y: safe.minY + safe.height * 0.022,
+                h: safe.height * 0.034, played: 0.42)
         spectrum(ctx, from: hudL, to: hudR,
-                 base: H * 0.935, unit: H * 0.030)
+                 base: safe.maxY - safe.height * 0.015,
+                 unit: safe.height * 0.040)
 
         // The title block, set the way `MainMenuView.wordmark` sets it: two
         // words stacked tight, the second in the house colour, a leaning bar
@@ -465,7 +483,7 @@ func hero(_ width: Int, _ height: Int, fit: CGFloat, keep: CGFloat) -> CGImage {
         let drop = f * 0.76              // how far COMB sits under HONEY
         let toName = f * 0.46
         let toTag = f * 0.32
-        let blockTop = H / 2 - (drop + toName + toTag + f * 0.70) / 2
+        let blockTop = cy - (drop + toName + toTag + f * 0.70) / 2
         let y1 = blockTop + f * 0.70     // HONEY's baseline
 
         // A darker pool under the type, so it holds up wherever the board's
@@ -474,9 +492,9 @@ func hero(_ width: Int, _ height: Int, fit: CGFloat, keep: CGFloat) -> CGImage {
                               colors: [Hive.ground.cg(0.62), Hive.ground.cg(0.3),
                                        Hive.ground.cg(0)] as CFArray,
                               locations: [0, 0.5, 1])!
-        ctx.drawRadialGradient(pool, startCenter: CGPoint(x: x0 + f * 1.1, y: H / 2),
+        ctx.drawRadialGradient(pool, startCenter: CGPoint(x: x0 + f * 1.1, y: cy),
                                startRadius: f * 0.4,
-                               endCenter: CGPoint(x: x0 + f * 1.1, y: H / 2),
+                               endCenter: CGPoint(x: x0 + f * 1.1, y: cy),
                                endRadius: f * 4.6, options: [])
 
         text(ctx, "HONEY", big, ink, x: x0, baseline: y1, italic: lean)
@@ -513,18 +531,26 @@ try! FileManager.default.createDirectory(at: out, withIntermediateDirectories: t
 // crops each one again for the placement it is showing, so they are drawn
 // separately rather than one being a crop of the other.
 //
-//   title  — the banner over the app's name on the product page; shown
-//            wide, so the lockup gets most of the width.
-//   search — the card in search results, cropped hardest of the two, so the
-//            lockup is pulled into a narrower band.
+// Sizes and safe areas are Apple's, from "Creative assets specifications":
+//
+//   Product page header   21:9   3840 x 1646   safe 1646 x 661  at (1097, 493)
+//   Search results         3:2   3840 x 2560   safe 2168 x 1030 at (836, 765)
+//   Universal asset       16:9   5244 x 2950   safe 1402 x 962  at (1921, 660)
+//
+// The universal asset would serve both slots from one file, but its safe
+// area is only 27% of its width — a quarter of the canvas to hold the name
+// and the board. The two dedicated sizes keep 43% and 56%, and each is
+// already the shape of the placement it goes in, so they are worth the
+// second file.
+//
 // Both carry the wordmark: a card that only shows the board reads as an
-// enlarged icon. One file each, at 5244x2950 — the only size both accept.
-let sizes: [(String, Int, Int, CGFloat, CGFloat)] = [
-    ("title", 5244, 2950, 0.62, 0.72),
-    ("search", 5244, 2950, 0.62, 0.58),
+// enlarged icon.
+let sizes: [(String, Int, Int, CGRect)] = [
+    ("title", 3840, 1646, CGRect(x: 1097, y: 493, width: 1646, height: 661)),
+    ("search", 3840, 2560, CGRect(x: 836, y: 765, width: 2168, height: 1030)),
 ]
-for (name, w, h, fit, keep) in sizes {
+for (name, w, h, safe) in sizes {
     let url = out.appendingPathComponent("\(name)-\(w)x\(h).png")
-    write(hero(w, h, fit: fit, keep: keep), to: url)
+    write(hero(w, h, safe: safe), to: url)
     print("wrote \(url.path)")
 }
