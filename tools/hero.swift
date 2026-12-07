@@ -222,10 +222,12 @@ func stroke(_ ctx: CGContext, _ path: CGPath, _ colour: CGColor, _ width: CGFloa
 
 // MARK: The banner
 
-/// `fit` is how much of the shorter side the board's rim takes up. App
-/// Store Connect crops this asset to its own shapes — the search result
-/// card is a good deal narrower than the file it is cut from — so the board
-/// is kept well inside a centred square and never sized to fill the frame.
+/// `fit` is how much of the shorter side the board's rim takes up.
+///
+/// App Store Connect cuts this asset down for the placement it is drawing.
+/// Measured off its own preview, the search card keeps about 83% of the
+/// width and all of the height, so the board is sized against the height
+/// and everything that matters is kept inside the middle four fifths.
 func hero(_ width: Int, _ height: Int, wordmark: Bool, fit: CGFloat) -> CGImage {
     let W = CGFloat(width), H = CGFloat(height)
     // The rim works out at 0.8704 * 1024 units across, so this lands the
@@ -237,7 +239,7 @@ func hero(_ width: Int, _ height: Int, wordmark: Bool, fit: CGFloat) -> CGImage 
         // With the wordmark the board moves right and makes room, the way
         // the menu lets it bleed off the edge behind the title. It stays
         // short of the two thirds mark so a side crop does not bite it.
-        let c = CGPoint(x: wordmark ? W * 0.66 : W / 2, y: H / 2)
+        let c = CGPoint(x: wordmark ? W * 0.655 : W / 2, y: H / 2)
         // The comb is turning: everything that turns with it is offset.
         let turn = 12.0
 
@@ -361,7 +363,7 @@ func hero(_ width: Int, _ height: Int, wordmark: Bool, fit: CGFloat) -> CGImage 
         let ink = Hive.ink
         let f = H * 0.150
         let big = displayFont(f)
-        let x0 = W * 0.075
+        let x0 = W * 0.095
         // The whole block is centred on the frame's middle line.
         let drop = f * 0.76              // how far COMB sits under HONEY
         let toName = f * 0.46
@@ -420,9 +422,10 @@ try! FileManager.default.createDirectory(at: out, withIntermediateDirectories: t
 //            type room.
 //   search — the card in search results, where the name is already printed
 //            above it; no type, board centred.
+// One file each, both at 5244x2950 — the only size both slots accept.
 let sizes: [(String, [(Int, Int)], Bool, CGFloat)] = [
-    ("title", [(5244, 2950), (3840, 1646)], true, 0.50),
-    ("search", [(5244, 2950), (3840, 2560), (1920, 1280)], false, 0.55),
+    ("title", [(5244, 2950)], true, 0.58),
+    ("search", [(5244, 2950)], false, 0.74),
 ]
 for (name, shapes, marked, fit) in sizes {
     for (w, h) in shapes {
