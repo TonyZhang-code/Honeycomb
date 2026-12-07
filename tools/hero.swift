@@ -200,6 +200,15 @@ func text(_ ctx: CGContext, _ string: String, _ font: NSFont, _ colour: RGB,
     return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
 }
 
+/// How wide one line comes out, without drawing it.
+func measure(_ string: String, _ font: NSFont, tracking: CGFloat = 0) -> CGFloat {
+    var attrs: [NSAttributedString.Key: Any] = [.font: font]
+    if tracking != 0 { attrs[.kern] = tracking }
+    let line = CTLineCreateWithAttributedString(
+        NSAttributedString(string: string, attributes: attrs))
+    return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+}
+
 /// The beat bar the game rules across the top of a run: leaning dashes on
 /// the sixteenth grid, the ones already played lit in the house colour.
 func beatBar(_ ctx: CGContext, from x0: CGFloat, to x1: CGFloat, y: CGFloat, h: CGFloat,
@@ -270,32 +279,58 @@ func stroke(_ ctx: CGContext, _ path: CGPath, _ colour: CGColor, _ width: CGFloa
 
 // MARK: The banner
 
-/// `fit` is how much of the shorter side the board's rim takes up.
+/// `fit` is how much of the shorter side the board's rim takes up, and
+/// `keep` the share of the width the placement is sure to show.
 ///
-/// App Store Connect cuts this asset down for the placement it is drawing.
-/// Measured off its own preview, the search card keeps about 83% of the
-/// width and all of the height, so the board is sized against the height
-/// and everything that matters is kept inside the middle four fifths.
-/// `safe` is the share of the width the placement keeps — 1 for the title
-/// banner, which is shown whole, and about 0.83 for the search card, which
-/// App Store Connect cuts in from both sides. Everything is laid out inside
-/// that band, so nothing that matters is ever cut.
-func hero(_ width: Int, _ height: Int, fit: CGFloat, safe: CGFloat) -> CGImage {
+/// App Store Connect does not show this asset whole: it cuts it down, and
+/// again for each placement it draws it in. The first cut of this went wide
+/// — name hard left, board hard right — and both placements ate the name.
+/// So the name and the board are now one lockup, measured and **centred**,
+/// shrunk until the pair fits inside `keep` of the width. Whatever the real
+/// crop turns out to be, it takes margin off the sides, not letters.
+func hero(_ width: Int, _ height: Int, fit: CGFloat, keep: CGFloat) -> CGImage {
     let W = CGFloat(width), H = CGFloat(height)
+    let reach = max(W, H) * 1.3
+    // The comb is turning: everything that turns with it is offset.
+    let turn = 12.0
+    let lean: CGFloat = 0.21     // about 12 degrees, as `Font.display` leans
+
+    // How wide each half of the lockup comes out, for a given scale.
+    func discR(_ u: CGFloat) -> CGFloat {
+        // Rim corner to centre, then out to the first beat wave, which is
+        // what the eye reads as the board's edge.
+        let hubIn: CGFloat = 150 * u * CGFloat(sqrt(3.0)) / 2
+        let limit: CGFloat = hubIn + 256 * u
+        let rim: CGFloat = limit * 2 / CGFloat(sqrt(3.0))
+        return rim * 1.16
+    }
+    func wordmarkW(_ f: CGFloat) -> CGFloat {
+        let big = displayFont(f)
+        return max(measure("HONEY", big), measure("COMB", big)) + f * lean * 0.72
+    }
+
     // The rim works out at 0.8704 * 1024 units across, so this lands the
     // board on `fit` of the shorter side whatever shape is asked for.
-    let u = min(W, H) / 1024 * (fit / 0.8704)
-    let reach = max(W, H) * 1.3
-
-    let left = W * (1 - safe) / 2        // the first column the placement keeps
-    let band = W * safe
+    var u = min(W, H) / 1024 * (fit / 0.8704)
+    var f = H * 0.142
+    let gap = W * 0.045
+    let band = W * keep
+    // Fit the pair into most of the band, not all of it: filling it edge to
+    // edge leaves the H of HONEY touching the cut.
+    let room = band * 0.86
+    let want = wordmarkW(f) + gap + 2 * discR(u)
+    if want > room {                     // shrink the pair, never grow it
+        let k = room / want
+        u *= k
+        f *= k
+    }
+    let wmW = wordmarkW(f)
+    let disc = discR(u)
+    let x0 = (W - (wmW + gap + 2 * disc)) / 2   // the wordmark's left edge
 
     return canvas(width, height) { ctx in
-        // The board sits to the right of the name, the way the menu lets it
-        // bleed off the edge behind the title.
-        let c = CGPoint(x: left + band * 0.73, y: H / 2)
-        // The comb is turning: everything that turns with it is offset.
-        let turn = 12.0
+        // Board to the right of the name, the pair sitting on the middle.
+        let c = CGPoint(x: x0 + wmW + gap + disc, y: H / 2)
 
         let hubR = 150 * u
         let hubIn = hubR * sqrt(3) / 2
@@ -410,9 +445,12 @@ func hero(_ width: Int, _ height: Int, fit: CGFloat, safe: CGFloat) -> CGImage {
         // across a run, and the spectrum the music drives along its foot.
         // They are what makes this a picture of a rhythm game rather than a
         // picture of a board.
-        beatBar(ctx, from: left + band * 0.05, to: left + band * 0.95,
+        // They run the kept band, not the file, so the crop gets a whole
+        // bar rather than a bar with its ends cut off.
+        let hudL = (W - band) / 2, hudR = (W + band) / 2
+        beatBar(ctx, from: hudL, to: hudR,
                 y: H * 0.085, h: H * 0.022, played: 0.42)
-        spectrum(ctx, from: left + band * 0.05, to: left + band * 0.95,
+        spectrum(ctx, from: hudL, to: hudR,
                  base: H * 0.935, unit: H * 0.030)
 
         // The title block, set the way `MainMenuView.wordmark` sets it: two
@@ -422,9 +460,7 @@ func hero(_ width: Int, _ height: Int, fit: CGFloat, safe: CGFloat) -> CGImage {
         // instead of five files each saying the same thing in its own
         // language. The subtitle field already carries that line anyway.
         let ink = Hive.ink
-        let f = H * 0.142
         let big = displayFont(f)
-        let x0 = left + band * 0.075
         // The whole block is centred on the frame's middle line.
         let drop = f * 0.76              // how far COMB sits under HONEY
         let toName = f * 0.46
@@ -443,7 +479,6 @@ func hero(_ width: Int, _ height: Int, fit: CGFloat, safe: CGFloat) -> CGImage {
                                endCenter: CGPoint(x: x0 + f * 1.1, y: H / 2),
                                endRadius: f * 4.6, options: [])
 
-        let lean: CGFloat = 0.21     // about 12 degrees, as `Font.display` leans
         text(ctx, "HONEY", big, ink, x: x0, baseline: y1, italic: lean)
         text(ctx, "COMB", big, Hive.accent, x: x0, baseline: y1 + drop, italic: lean)
 
@@ -478,18 +513,18 @@ try! FileManager.default.createDirectory(at: out, withIntermediateDirectories: t
 // crops each one again for the placement it is showing, so they are drawn
 // separately rather than one being a crop of the other.
 //
-//   title  — sits under the app's name on the product page; carries the
-//            wordmark, and the board is the smaller of the two to leave the
-//            type room.
-//   search — the card in search results, where the name is already printed
-//            above it; no type, board centred.
-// One file each, both at 5244x2950 — the only size both slots accept.
+//   title  — the banner over the app's name on the product page; shown
+//            wide, so the lockup gets most of the width.
+//   search — the card in search results, cropped hardest of the two, so the
+//            lockup is pulled into a narrower band.
+// Both carry the wordmark: a card that only shows the board reads as an
+// enlarged icon. One file each, at 5244x2950 — the only size both accept.
 let sizes: [(String, Int, Int, CGFloat, CGFloat)] = [
-    ("title", 5244, 2950, 0.62, 1.00),
-    ("search", 5244, 2950, 0.58, 0.83),
+    ("title", 5244, 2950, 0.62, 0.72),
+    ("search", 5244, 2950, 0.62, 0.58),
 ]
-for (name, w, h, fit, safe) in sizes {
+for (name, w, h, fit, keep) in sizes {
     let url = out.appendingPathComponent("\(name)-\(w)x\(h).png")
-    write(hero(w, h, fit: fit, safe: safe), to: url)
+    write(hero(w, h, fit: fit, keep: keep), to: url)
     print("wrote \(url.path)")
 }
