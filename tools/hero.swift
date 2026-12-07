@@ -45,6 +45,7 @@ enum Hive {
     static let wedgeLight = RGB(0x2E2619)
     static let wedgeDark = RGB(0x1A1611)
     static let accent = RGB(0xFFAE00)
+    static let ink = RGB(0xF4ECDD)
     static let line = RGB(0x5A5142)
     static let honey = RGB(0xFFC52E)
     static let leaf = RGB(0x1ED6A6)
@@ -159,6 +160,58 @@ func fill(_ ctx: CGContext, _ path: CGPath, _ colour: CGColor) {
     ctx.fillPath()
 }
 
+// MARK: Type
+
+/// `Font.display`: the compressed black the menus set the wordmark in.
+///
+/// The slant is left to `text(italic:)`. Asking the descriptor for the
+/// italic trait on top of this throws the match back to SFNS-RegularItalic
+/// and loses both the compression and the weight.
+func displayFont(_ size: CGFloat) -> NSFont {
+    NSFont.systemFont(ofSize: size, weight: .black, width: .compressed)
+}
+
+/// `Font.label`: the plain system face the menus set small copy in.
+func labelFont(_ size: CGFloat, _ weight: NSFont.Weight = .bold) -> NSFont {
+    NSFont.systemFont(ofSize: size, weight: weight)
+}
+
+/// Draws one line with its left edge at `x` and its baseline at `y`, in the
+/// y-down space the rest of the drawing uses. Returns how wide it came out.
+@discardableResult
+func text(_ ctx: CGContext, _ string: String, _ font: NSFont, _ colour: RGB,
+          x: CGFloat, baseline y: CGFloat, tracking: CGFloat = 0, alpha: Double = 1,
+          italic: CGFloat = 0) -> CGFloat {
+    var attrs: [NSAttributedString.Key: Any] = [
+        .font: font,
+        .foregroundColor: NSColor(cgColor: colour.cg(alpha)) ?? .white,
+    ]
+    if tracking != 0 { attrs[.kern] = tracking }
+    let line = CTLineCreateWithAttributedString(
+        NSAttributedString(string: string, attributes: attrs))
+    ctx.saveGState()
+    // CoreText draws up the page; the canvas runs down it. `italic` leans
+    // the glyphs from the same matrix — a synthetic oblique, which is what
+    // SwiftUI's `.italic()` does to SF anyway.
+    ctx.textMatrix = CGAffineTransform(a: 1, b: 0, c: italic, d: -1, tx: 0, ty: 0)
+    ctx.textPosition = CGPoint(x: x, y: y)
+    CTLineDraw(line, ctx)
+    ctx.restoreGState()
+    return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+}
+
+/// The leaning bar the menus put beside the game's local name.
+func slant(_ c: CGContext, x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat, _ colour: RGB) {
+    let lean = h * 0.6
+    let p = CGMutablePath()
+    p.move(to: CGPoint(x: x + lean, y: y))
+    p.addLine(to: CGPoint(x: x + w + lean, y: y))
+    p.addLine(to: CGPoint(x: x + w, y: y + h))
+    p.addLine(to: CGPoint(x: x, y: y + h))
+    p.closeSubpath()
+    fill(c, p, colour.cg())
+}
+
 func stroke(_ ctx: CGContext, _ path: CGPath, _ colour: CGColor, _ width: CGFloat) {
     ctx.addPath(path)
     ctx.setStrokeColor(colour)
@@ -169,15 +222,17 @@ func stroke(_ ctx: CGContext, _ path: CGPath, _ colour: CGColor, _ width: CGFloa
 
 // MARK: The banner
 
-func hero(_ width: Int, _ height: Int) -> CGImage {
+func hero(_ width: Int, _ height: Int, wordmark: Bool) -> CGImage {
     let W = CGFloat(width), H = CGFloat(height)
     // Everything is sized off the shorter side, so the board keeps its
     // proportions and its margin whichever shape is asked for.
-    let u = min(W, H) / 1024 * 0.78
+    let u = min(W, H) / 1024 * (wordmark ? 0.70 : 0.78)
     let reach = max(W, H) * 1.3
 
     return canvas(width, height) { ctx in
-        let c = CGPoint(x: W / 2, y: H / 2)
+        // With the wordmark the board moves right and makes room, the way
+        // the menu lets it bleed off the edge behind the title.
+        let c = CGPoint(x: wordmark ? W * 0.71 : W / 2, y: H / 2)
         // The comb is turning: everything that turns with it is offset.
         let turn = 12.0
 
@@ -279,6 +334,55 @@ func hero(_ width: Int, _ height: Int) -> CGImage {
                                 locations: [0.55, 1])!
         ctx.drawRadialGradient(shadow, startCenter: c, startRadius: 0,
                                endCenter: c, endRadius: max(W, H) * 0.62, options: [])
+
+        guard wordmark else { return }
+
+        // The title block, set the way `MainMenuView.wordmark` sets it: two
+        // words stacked tight, the second in the house colour, a leaning bar
+        // and the name under them. It ends on a row of cell colours rather
+        // than the tagline, so one file serves all five localizations
+        // instead of five files each saying the same thing in its own
+        // language. The subtitle field already carries that line anyway.
+        let ink = Hive.ink
+        let f = H * 0.150
+        let big = displayFont(f)
+        let x0 = W * 0.075
+        // The whole block is centred on the frame's middle line.
+        let drop = f * 0.76              // how far COMB sits under HONEY
+        let toName = f * 0.46
+        let toTag = f * 0.32
+        let blockTop = H / 2 - (drop + toName + toTag + f * 0.70) / 2
+        let y1 = blockTop + f * 0.70     // HONEY's baseline
+
+        // A darker pool under the type, so it holds up wherever the board's
+        // wedges fall behind it.
+        let pool = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+                              colors: [Hive.ground.cg(0.62), Hive.ground.cg(0.3),
+                                       Hive.ground.cg(0)] as CFArray,
+                              locations: [0, 0.5, 1])!
+        ctx.drawRadialGradient(pool, startCenter: CGPoint(x: x0 + f * 1.1, y: H / 2),
+                               startRadius: f * 0.4,
+                               endCenter: CGPoint(x: x0 + f * 1.1, y: H / 2),
+                               endRadius: f * 4.6, options: [])
+
+        let lean: CGFloat = 0.21     // about 12 degrees, as `Font.display` leans
+        text(ctx, "HONEY", big, ink, x: x0, baseline: y1, italic: lean)
+        text(ctx, "COMB", big, Hive.accent, x: x0, baseline: y1 + drop, italic: lean)
+
+        let name = labelFont(f * 0.185, .black)
+        let barH = f * 0.055
+        slant(ctx, x: x0 + f * 0.02, y: y1 + drop + toName - barH * 1.9, w: f * 0.21, h: barH,
+              Hive.accent)
+        text(ctx, "BEAT", name, ink, x: x0 + f * 0.34, baseline: y1 + drop + toName,
+             tracking: f * 0.055)
+
+        // The four cell colours, as chips on the comb's own angle.
+        let chipR = f * 0.125
+        let chipY = y1 + drop + toName + toTag + chipR * 0.25
+        for (k, colour) in [Hive.honey, Hive.leaf, Hive.rose, Hive.dusk].enumerated() {
+            let centre = CGPoint(x: x0 + f * 0.02 + chipR + CGFloat(k) * chipR * 2.45, y: chipY)
+            fill(ctx, hexagon(centre, chipR, angle: turn), colour.cg())
+        }
     }
 }
 
@@ -293,7 +397,9 @@ let out = URL(fileURLWithPath: args[1], isDirectory: true)
 try! FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
 for (w, h) in [(5244, 2950), (3840, 1646)] {
-    let url = out.appendingPathComponent("hero-\(w)x\(h).png")
-    write(hero(w, h), to: url)
-    print("wrote \(url.path)")
+    for (name, marked) in [("hero", true), ("hero-plain", false)] {
+        let url = out.appendingPathComponent("\(name)-\(w)x\(h).png")
+        write(hero(w, h, wordmark: marked), to: url)
+        print("wrote \(url.path)")
+    }
 }

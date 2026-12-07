@@ -66,9 +66,22 @@ Xcode Organizer ▸ Distribute App ▸ App Store Connect ▸ Upload。
 `*-en.png`。
 
 **标题素材**在「标题和搜索结果」页签，选填，每种语言各一张。
-[`../store-assets/`](../store-assets) 里两个尺寸都有，由
-`swift tools/hero.swift <folder>` 画出来。它不带文字——这张图会被裁成
-好几种比例，App Store 还要把自己的标题压在上面，写字不是被切就是打架。
+[`../store-assets/`](../store-assets) 里两个尺寸、两个版本都有，由
+`swift tools/hero.swift <folder>` 画出来：
+
+| 文件 | 用途 |
+|---|---|
+| `hero-5244x2950.png` / `hero-3840x1646.png` | 带 HONEY COMB BEAT 字标，默认用这个 |
+| `hero-plain-*.png` | 纯画面不带字 |
+
+字标放在画面左侧、靠近中线，棋盘让到右边——和主菜单的排法一样，
+底下一排是四种格子颜色。
+
+图上只有字标和色块，**没有需要翻译的句子**（标语在副标题字段里已经
+有了），所以五种语言传同一个文件就行。
+
+App Store 会把自己的 App 名字压在这张图上，并按版位裁成不同比例。真
+遇到压字打架或者字标被裁掉，换成 `hero-plain-*` 那版。
 每种语言各自上传截图——同一套图可以重复用，但建议中文版用 `*-zh.png`、
 其余语言用 `*-en.png`。
 
