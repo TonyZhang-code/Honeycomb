@@ -222,17 +222,22 @@ func stroke(_ ctx: CGContext, _ path: CGPath, _ colour: CGColor, _ width: CGFloa
 
 // MARK: The banner
 
-func hero(_ width: Int, _ height: Int, wordmark: Bool) -> CGImage {
+/// `fit` is how much of the shorter side the board's rim takes up. App
+/// Store Connect crops this asset to its own shapes — the search result
+/// card is a good deal narrower than the file it is cut from — so the board
+/// is kept well inside a centred square and never sized to fill the frame.
+func hero(_ width: Int, _ height: Int, wordmark: Bool, fit: CGFloat) -> CGImage {
     let W = CGFloat(width), H = CGFloat(height)
-    // Everything is sized off the shorter side, so the board keeps its
-    // proportions and its margin whichever shape is asked for.
-    let u = min(W, H) / 1024 * (wordmark ? 0.70 : 0.78)
+    // The rim works out at 0.8704 * 1024 units across, so this lands the
+    // board on `fit` of the shorter side whatever shape is asked for.
+    let u = min(W, H) / 1024 * (fit / 0.8704)
     let reach = max(W, H) * 1.3
 
     return canvas(width, height) { ctx in
         // With the wordmark the board moves right and makes room, the way
-        // the menu lets it bleed off the edge behind the title.
-        let c = CGPoint(x: wordmark ? W * 0.71 : W / 2, y: H / 2)
+        // the menu lets it bleed off the edge behind the title. It stays
+        // short of the two thirds mark so a side crop does not bite it.
+        let c = CGPoint(x: wordmark ? W * 0.66 : W / 2, y: H / 2)
         // The comb is turning: everything that turns with it is offset.
         let turn = 12.0
 
@@ -270,6 +275,15 @@ func hero(_ width: Int, _ height: Int, wordmark: Bool) -> CGImage {
             stroke(ctx, p, Hive.line.cg(0.055 + 0.05 * Double(t)), 2 * u)
             y += step
         }
+
+        // A warm bloom under the board, so it lifts off the brown ground
+        // instead of sinking into it.
+        let glow = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+                              colors: [Hive.accent.cg(0.13), Hive.accent.cg(0.05),
+                                       Hive.accent.cg(0)] as CFArray,
+                              locations: [0, 0.4, 1])!
+        ctx.drawRadialGradient(glow, startCenter: c, startRadius: 0,
+                               endCenter: c, endRadius: rimR * 1.3, options: [])
 
         // Beat waves leaving the rim; the nearer one just landed, so it is
         // the brighter and the thicker.
@@ -330,10 +344,11 @@ func hero(_ width: Int, _ height: Int, wordmark: Bool) -> CGImage {
         // A slow vignette, so the App Store's own title treatment has
         // somewhere quiet to sit whichever edge it lands on.
         let shadow = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                colors: [Hive.ground.cg(0), Hive.ground.cg(0.55)] as CFArray,
-                                locations: [0.55, 1])!
+                                colors: [Hive.ground.cg(0), Hive.ground.cg(0.5),
+                                         Hive.ground.cg(0.82)] as CFArray,
+                                locations: [0.3, 0.7, 1])!
         ctx.drawRadialGradient(shadow, startCenter: c, startRadius: 0,
-                               endCenter: c, endRadius: max(W, H) * 0.62, options: [])
+                               endCenter: c, endRadius: max(W, H) * 0.68, options: [])
 
         guard wordmark else { return }
 
@@ -396,10 +411,23 @@ guard args.count >= 2 else {
 let out = URL(fileURLWithPath: args[1], isDirectory: true)
 try! FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
-for (w, h) in [(5244, 2950), (3840, 1646)] {
-    for (name, marked) in [("hero", true), ("hero-plain", false)] {
+// The two slots App Store Connect offers take different shapes, and it
+// crops each one again for the placement it is showing, so they are drawn
+// separately rather than one being a crop of the other.
+//
+//   title  — sits under the app's name on the product page; carries the
+//            wordmark, and the board is the smaller of the two to leave the
+//            type room.
+//   search — the card in search results, where the name is already printed
+//            above it; no type, board centred.
+let sizes: [(String, [(Int, Int)], Bool, CGFloat)] = [
+    ("title", [(5244, 2950), (3840, 1646)], true, 0.50),
+    ("search", [(5244, 2950), (3840, 2560), (1920, 1280)], false, 0.55),
+]
+for (name, shapes, marked, fit) in sizes {
+    for (w, h) in shapes {
         let url = out.appendingPathComponent("\(name)-\(w)x\(h).png")
-        write(hero(w, h, wordmark: marked), to: url)
+        write(hero(w, h, wordmark: marked, fit: fit), to: url)
         print("wrote \(url.path)")
     }
 }
