@@ -60,6 +60,15 @@ Xcode Organizer ▸ Distribute App ▸ App Store Connect ▸ Upload。
 
 名称在全 App Store 范围内唯一。某个语言的名称存不下去就在后面缀一个
 词（`蜂巢消消乐：节拍版`），**不要为此去改套装 ID**。
+
+**截图**在「App 预览和截屏」页签：iPhone 6.9" 和 iPad 13" 两组，图在
+[`../screenshots/`](../screenshots)。中文两种用 `*-zh.png`，其余语言用
+`*-en.png`。
+
+**标题素材**在「标题和搜索结果」页签，选填，每种语言各一张。
+[`../store-assets/`](../store-assets) 里两个尺寸都有，由
+`swift tools/hero.swift <folder>` 画出来。它不带文字——这张图会被裁成
+好几种比例，App Store 还要把自己的标题压在上面，写字不是被切就是打架。
 每种语言各自上传截图——同一套图可以重复用，但建议中文版用 `*-zh.png`、
 其余语言用 `*-en.png`。
 
