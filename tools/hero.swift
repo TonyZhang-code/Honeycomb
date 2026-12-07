@@ -200,6 +200,54 @@ func text(_ ctx: CGContext, _ string: String, _ font: NSFont, _ colour: RGB,
     return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
 }
 
+/// The beat bar the game rules across the top of a run: leaning dashes on
+/// the sixteenth grid, the ones already played lit in the house colour.
+func beatBar(_ ctx: CGContext, from x0: CGFloat, to x1: CGFloat, y: CGFloat, h: CGFloat,
+             played: Double) {
+    let count = 44
+    let pitch = (x1 - x0) / CGFloat(count)
+    let w = pitch * 0.56
+    let lean = h * 0.55
+    for i in 0..<count {
+        let x = x0 + CGFloat(i) * pitch
+        let p = CGMutablePath()
+        p.move(to: CGPoint(x: x + lean, y: y))
+        p.addLine(to: CGPoint(x: x + w + lean, y: y))
+        p.addLine(to: CGPoint(x: x + w, y: y + h))
+        p.addLine(to: CGPoint(x: x, y: y + h))
+        p.closeSubpath()
+        let lit = Double(i) / Double(count) < played
+        fill(ctx, p, lit ? Hive.accent.cg(0.9) : Hive.line.cg(0.28))
+    }
+}
+
+/// The spectrum that stands along the foot of the game, driven by the
+/// music. Fixed levels, so the picture is the same every time it is drawn.
+func spectrum(_ ctx: CGContext, from x0: CGFloat, to x1: CGFloat, base: CGFloat,
+              unit: CGFloat) {
+    let levels: [CGFloat] = [
+        0.18, 0.44, 0.30, 0.68, 0.92, 0.50, 0.34, 0.74, 1.00, 0.58, 0.26, 0.46,
+        0.84, 0.38, 0.22, 0.56, 0.96, 0.42, 0.28, 0.70, 0.52, 0.20, 0.36, 0.62,
+        0.88, 0.40, 0.24, 0.60, 0.98, 0.48, 0.30, 0.66,
+    ]
+    let tint = [Hive.honey, Hive.leaf, Hive.rose, Hive.dusk]
+    let pitch = (x1 - x0) / CGFloat(levels.count)
+    let w = pitch * 0.5
+    // The loud bars take the cell colours in turn, so all four show up
+    // rather than whichever one the index happened to land on.
+    var loud = 0
+    for (i, level) in levels.enumerated() {
+        let h = unit * (0.35 + level * 3.4)
+        var colour = Hive.accent
+        if level > 0.58 {
+            colour = tint[loud % 4]
+            loud += 1
+        }
+        let r = CGRect(x: x0 + CGFloat(i) * pitch, y: base - h, width: w, height: h)
+        fill(ctx, CGPath(rect: r, transform: nil), colour.cg(0.34 + 0.6 * Double(level)))
+    }
+}
+
 /// The leaning bar the menus put beside the game's local name.
 func slant(_ c: CGContext, x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat, _ colour: RGB) {
     let lean = h * 0.6
@@ -228,18 +276,24 @@ func stroke(_ ctx: CGContext, _ path: CGPath, _ colour: CGColor, _ width: CGFloa
 /// Measured off its own preview, the search card keeps about 83% of the
 /// width and all of the height, so the board is sized against the height
 /// and everything that matters is kept inside the middle four fifths.
-func hero(_ width: Int, _ height: Int, wordmark: Bool, fit: CGFloat) -> CGImage {
+/// `safe` is the share of the width the placement keeps — 1 for the title
+/// banner, which is shown whole, and about 0.83 for the search card, which
+/// App Store Connect cuts in from both sides. Everything is laid out inside
+/// that band, so nothing that matters is ever cut.
+func hero(_ width: Int, _ height: Int, fit: CGFloat, safe: CGFloat) -> CGImage {
     let W = CGFloat(width), H = CGFloat(height)
     // The rim works out at 0.8704 * 1024 units across, so this lands the
     // board on `fit` of the shorter side whatever shape is asked for.
     let u = min(W, H) / 1024 * (fit / 0.8704)
     let reach = max(W, H) * 1.3
 
+    let left = W * (1 - safe) / 2        // the first column the placement keeps
+    let band = W * safe
+
     return canvas(width, height) { ctx in
-        // With the wordmark the board moves right and makes room, the way
-        // the menu lets it bleed off the edge behind the title. It stays
-        // short of the two thirds mark so a side crop does not bite it.
-        let c = CGPoint(x: wordmark ? W * 0.655 : W / 2, y: H / 2)
+        // The board sits to the right of the name, the way the menu lets it
+        // bleed off the edge behind the title.
+        let c = CGPoint(x: left + band * 0.73, y: H / 2)
         // The comb is turning: everything that turns with it is offset.
         let turn = 12.0
 
@@ -352,7 +406,14 @@ func hero(_ width: Int, _ height: Int, wordmark: Bool, fit: CGFloat) -> CGImage 
         ctx.drawRadialGradient(shadow, startCenter: c, startRadius: 0,
                                endCenter: c, endRadius: max(W, H) * 0.68, options: [])
 
-        guard wordmark else { return }
+        // The game's own rhythm HUD, top and bottom: the beat bar it rules
+        // across a run, and the spectrum the music drives along its foot.
+        // They are what makes this a picture of a rhythm game rather than a
+        // picture of a board.
+        beatBar(ctx, from: left + band * 0.05, to: left + band * 0.95,
+                y: H * 0.085, h: H * 0.022, played: 0.42)
+        spectrum(ctx, from: left + band * 0.05, to: left + band * 0.95,
+                 base: H * 0.935, unit: H * 0.030)
 
         // The title block, set the way `MainMenuView.wordmark` sets it: two
         // words stacked tight, the second in the house colour, a leaning bar
@@ -361,9 +422,9 @@ func hero(_ width: Int, _ height: Int, wordmark: Bool, fit: CGFloat) -> CGImage 
         // instead of five files each saying the same thing in its own
         // language. The subtitle field already carries that line anyway.
         let ink = Hive.ink
-        let f = H * 0.150
+        let f = H * 0.142
         let big = displayFont(f)
-        let x0 = W * 0.095
+        let x0 = left + band * 0.075
         // The whole block is centred on the frame's middle line.
         let drop = f * 0.76              // how far COMB sits under HONEY
         let toName = f * 0.46
@@ -423,14 +484,12 @@ try! FileManager.default.createDirectory(at: out, withIntermediateDirectories: t
 //   search — the card in search results, where the name is already printed
 //            above it; no type, board centred.
 // One file each, both at 5244x2950 — the only size both slots accept.
-let sizes: [(String, [(Int, Int)], Bool, CGFloat)] = [
-    ("title", [(5244, 2950)], true, 0.58),
-    ("search", [(5244, 2950)], false, 0.74),
+let sizes: [(String, Int, Int, CGFloat, CGFloat)] = [
+    ("title", 5244, 2950, 0.62, 1.00),
+    ("search", 5244, 2950, 0.58, 0.83),
 ]
-for (name, shapes, marked, fit) in sizes {
-    for (w, h) in shapes {
-        let url = out.appendingPathComponent("\(name)-\(w)x\(h).png")
-        write(hero(w, h, wordmark: marked, fit: fit), to: url)
-        print("wrote \(url.path)")
-    }
+for (name, w, h, fit, safe) in sizes {
+    let url = out.appendingPathComponent("\(name)-\(w)x\(h).png")
+    write(hero(w, h, fit: fit, safe: safe), to: url)
+    print("wrote \(url.path)")
 }
