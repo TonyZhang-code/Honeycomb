@@ -13,7 +13,7 @@ App Store Connect by hand.
 | Deployment target | iOS 17.0 |
 | Devices | iPhone and iPad (`TARGETED_DEVICE_FAMILY = 1,2`) |
 | Orientation | iPhone portrait only; iPad all four |
-| App icon | `Honeycomb/Assets.xcassets/AppIcon.appiconset`, 1024×1024 |
+| App icon | `Honeycomb/Assets.xcassets/AppIcon.appiconset`, 1024×1024 in light, dark and tinted; drawn by `swift tools/icon.swift <folder>` |
 | Privacy manifest | `Honeycomb/PrivacyInfo.xcprivacy` |
 | Export compliance | `ITSAppUsesNonExemptEncryption = NO`, set in build settings |
 | Localizations | en, zh-Hans, zh-Hant, ja, ko — app name localized too |
