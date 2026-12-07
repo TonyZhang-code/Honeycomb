@@ -295,30 +295,68 @@ struct Tag: View {
     }
 }
 
-/// A heading block for a screen: a back key, a kicker and a big title.
-struct ScreenHeader: View {
+/// The naming block at the head of a screen: a kicker over a big title.
+struct ScreenTitle: View {
+    let kicker: Text
+    let title: Text
+    var theme: Theme = .hive
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            kicker
+                .font(.label(13))
+                .tracking(1.4)
+                .textCase(.uppercase)
+                .foregroundStyle(theme.accent.color)
+            title
+                .font(.system(size: 44, weight: .black))
+                .foregroundStyle(theme.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A screen whose body scrolls under a back key fixed to the top.
+///
+/// The key used to ride inside the scroll view along with the title, so it
+/// slid away with everything else: part-way down the settings list or the
+/// stage list, the way out was off the screen. It is a `safeAreaInset`
+/// now, which pins it *and* shortens the scrolling area by its height, so
+/// the content passes under it without ever colliding with it.
+struct ScrollingScreen<Content: View>: View {
     let kicker: Text
     let title: Text
     var theme: Theme = .hive
     let onBack: () -> Void
+    @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            IconButton(symbol: "chevron.left", label: "common.back", sound: .back, theme: theme, action: onBack)
-            VStack(alignment: .leading, spacing: 2) {
-                kicker
-                    .font(.label(13))
-                    .tracking(1.4)
-                    .textCase(.uppercase)
-                    .foregroundStyle(theme.accent.color)
-                title
-                    .font(.system(size: 44, weight: .black))
-                    .foregroundStyle(theme.primaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ScreenTitle(kicker: kicker, title: title, theme: theme)
+                content()
             }
+            .padding(.horizontal, 22)
+            .padding(.bottom, 40)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // The key carries its own strip of the background, so a card
+            // scrolling past does not show through it.
+            HStack(spacing: 0) {
+                IconButton(symbol: "chevron.left", label: "common.back",
+                           sound: .back, theme: theme, action: onBack)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 6)
+            .padding(.bottom, 18)
+            .background(theme.background)
+        }
+        .background(theme.background.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
     }
 }
 

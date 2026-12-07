@@ -14,38 +14,31 @@ struct LevelSelectView: View {
     private let theme = Theme.hive
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                ScreenHeader(kicker: Text("menu.levels.kicker"), title: Text("menu.levels"), theme: theme) {
-                    dismiss()
-                }
-                tally
-                    .padding(.top, 16)
+        ScrollingScreen(kicker: Text("menu.levels.kicker"),
+                        title: Text("menu.levels"),
+                        theme: theme) {
+            dismiss()
+        } content: {
+            tally
+                .padding(.top, 16)
 
-                VStack(spacing: 16) {
-                    ForEach(Array(levels.enumerated()), id: \.element.id) { index, level in
-                        StageCard(number: index + 1,
-                                  level: level,
-                                  state: state(of: level),
-                                  best: progress.bestScore(forLevel: level.id),
-                                  bestTime: progress.bestTime(forLevel: level.id),
-                                  theme: Theme.named(level.themeName)) { onSelect(level) }
-                    }
+            VStack(spacing: 16) {
+                ForEach(Array(levels.enumerated()), id: \.element.id) { index, level in
+                    StageCard(number: index + 1,
+                              level: level,
+                              state: state(of: level),
+                              best: progress.bestScore(forLevel: level.id),
+                              bestTime: progress.bestTime(forLevel: level.id),
+                              theme: Theme.named(level.themeName)) { onSelect(level) }
                 }
-                .padding(.top, 26)
-
-                Text("levels.footer")
-                    .font(.label(13, weight: .bold))
-                    .foregroundStyle(theme.secondaryText)
-                    .padding(.top, 24)
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 6)
-            .padding(.bottom, 40)
+            .padding(.top, 26)
+
+            Text("levels.footer")
+                .font(.label(13, weight: .bold))
+                .foregroundStyle(theme.secondaryText)
+                .padding(.top, 24)
         }
-        .scrollIndicators(.hidden)
-        .background(theme.background.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
     }
 
     private var cleared: Int {

@@ -16,56 +16,48 @@ struct SettingsView: View {
     private let theme = Theme.hive
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                ScreenHeader(kicker: Text("menu.settings.detail"), title: Text("menu.settings"), theme: theme) {
-                    dismiss()
-                }
-
-                // First, and marked with a globe, so a player who cannot read
-                // the current language can still find their own.
-                section("settings.language", symbol: "globe") {
-                    languageRow(.system)
-                    ForEach(AppLanguage.pinned) { option in
-                        rule
-                        languageRow(option)
-                    }
-                }
-
-                section("settings.feedback") {
-                    Toggle("settings.sound", isOn: $soundEnabled)
+        ScrollingScreen(kicker: Text("menu.settings.detail"),
+                        title: Text("menu.settings"),
+                        theme: theme) {
+            dismiss()
+        } content: {
+            // First, and marked with a globe, so a player who cannot read
+            // the current language can still find their own.
+            section("settings.language", symbol: "globe") {
+                languageRow(.system)
+                ForEach(AppLanguage.pinned) { option in
                     rule
-                    Toggle("settings.music", isOn: $musicEnabled)
-                    rule
-                    Toggle("settings.haptics", isOn: $hapticsEnabled)
-                }
-                .toggleStyle(SlantToggleStyle(theme: theme))
-
-                section("settings.progress") {
-                    valueRow("settings.bestScore", "\(progress.bestScore)")
-                    rule
-                    valueRow("settings.levelsCleared", "\(progress.completedLevelIDs.count) / \(levelCount)")
-                    GameButton(title: "settings.reset", icon: "arrow.counterclockwise", kind: .quiet,
-                               sound: .ui, theme: theme) {
-                        showingResetConfirmation = true
-                    }
-                    .padding(.top, 14)
-                }
-
-                section("settings.about") {
-                    Text("settings.credits")
-                        .font(.label(14, weight: .semibold))
-                        .foregroundStyle(theme.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+                    languageRow(option)
                 }
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 6)
-            .padding(.bottom, 40)
+
+            section("settings.feedback") {
+                Toggle("settings.sound", isOn: $soundEnabled)
+                rule
+                Toggle("settings.music", isOn: $musicEnabled)
+                rule
+                Toggle("settings.haptics", isOn: $hapticsEnabled)
+            }
+            .toggleStyle(SlantToggleStyle(theme: theme))
+
+            section("settings.progress") {
+                valueRow("settings.bestScore", "\(progress.bestScore)")
+                rule
+                valueRow("settings.levelsCleared", "\(progress.completedLevelIDs.count) / \(levelCount)")
+                GameButton(title: "settings.reset", icon: "arrow.counterclockwise", kind: .quiet,
+                           sound: .ui, theme: theme) {
+                    showingResetConfirmation = true
+                }
+                .padding(.top, 14)
+            }
+
+            section("settings.about") {
+                Text("settings.credits")
+                    .font(.label(14, weight: .semibold))
+                    .foregroundStyle(theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .scrollIndicators(.hidden)
-        .background(theme.background.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
         .onChange(of: soundEnabled) { _, value in AudioManager.shared.isSoundEnabled = value }
         .onChange(of: musicEnabled) { _, value in AudioManager.shared.isMusicEnabled = value }
         .onChange(of: hapticsEnabled) { _, value in HapticsManager.shared.isEnabled = value }
