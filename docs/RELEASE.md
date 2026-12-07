@@ -50,9 +50,12 @@ Store copy for all five languages, the field-by-field walkthrough and
 the review notes are written out in [`APPSTORE.md`](APPSTORE.md).
 What follows is the short version.
 
-- Screenshots: iPhone 6.9" (required) and iPad 13" (required while the
-  app ships for iPad). Both sets are shot and committed under
-  [`../screenshots/`](../screenshots).
+- Screenshots: iPhone at 1206x2622 (required) and iPad 13" at 2064x2752
+  (required while the app ships for iPad). Both sets are shot and
+  committed under [`../screenshots/`](../screenshots). App Store Connect
+  now groups iPhone slots by display class rather than by inches, and
+  the old 6.9" 1320x2868 set it no longer accepts is kept there only as
+  a spare.
 - Description, keywords, promotional text, in all five languages —
   written out in [`APPSTORE.md`](APPSTORE.md), ready to paste.
 - Privacy policy URL:

@@ -4,7 +4,7 @@
 技术侧的配置（Bundle ID、签名、图标、隐私清单、导出合规）见
 [`RELEASE.md`](RELEASE.md)；这份只管**要在网页上填什么**。
 
-- 截图：[`../screenshots/`](../screenshots)，iPhone 6.9" 和 iPad 13" 各 10 张
+- 截图：[`../screenshots/`](../screenshots)，iPhone（1206×2622）和 iPad 13"（2064×2752）各 10 张
 - 隐私政策 URL：`https://tonyzhang-code.github.io/Honeycomb/docs/privacy.html`
 - 技术支持 URL：`https://tonyzhang-code.github.io/Honeycomb/docs/support.html`
 
@@ -61,7 +61,7 @@ Xcode Organizer ▸ Distribute App ▸ App Store Connect ▸ Upload。
 名称在全 App Store 范围内唯一。某个语言的名称存不下去就在后面缀一个
 词（`蜂巢消消乐：节拍版`），**不要为此去改套装 ID**。
 
-**截图**在「App 预览和截屏」页签：iPhone 6.9" 和 iPad 13" 两组，图在
+**截图**在「App 预览和截屏」页签：iPhone 和 iPad 13" 两组，图在
 [`../screenshots/`](../screenshots)。中文两种用 `*-zh.png`，其余语言用
 `*-en.png`。
 
@@ -453,7 +453,11 @@ First release.
 | English (U.S.) / 日本語 / 한국어 | `*-en.png` |
 | 简体中文 / 繁體中文 | `*-zh.png` |
 
-**iPhone 6.9"（1320 × 2868，必填）** — [`../screenshots/iphone-6.9/`](../screenshots/iphone-6.9)
+**iPhone（1206 × 2622，必填）** — [`../screenshots/iphone-6.3/`](../screenshots/iphone-6.3)
+
+槽名叫「带灵动岛的 iPhone（中等显示屏）」，接受 1179 × 2556 和
+1206 × 2622。苹果已经改成按显示屏分级，不再按英寸列机型——**旧的
+6.9" 1320 × 2868 传上去会报「文件尺寸无效」**。
 
 | 顺序 | `*-en` | `*-zh` |
 |---|---|---|
@@ -463,7 +467,7 @@ First release.
 | 4 | `04-pause-en.png` | `04-clear-zh.png` |
 | 5 | `05-settings-en.png` | `05-settings-zh.png` |
 
-**iPad 13"（2064 × 2752，保留 iPad 支持就必填）** — [`../screenshots/ipad-13/`](../screenshots/ipad-13)
+**iPad 13 英寸显示屏（2064 × 2752，保留 iPad 支持就必填）** — [`../screenshots/ipad-13/`](../screenshots/ipad-13)
 
 同样五张，`01-menu` / `02-levels` / `03-play` / `04-clear` / `05-settings`，
 中英两套都齐。
