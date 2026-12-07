@@ -46,13 +46,19 @@ upload comes back with an ITMS-91053 warning.
 
 ## What App Store Connect still needs
 
+Store copy for all five languages, the field-by-field walkthrough and
+the review notes are written out in [`APPSTORE.md`](APPSTORE.md).
+What follows is the short version.
+
 - Screenshots: iPhone 6.9" (required) and iPad 13" (required while the
-  app ships for iPad). Both layouts are verified on the simulator.
-- Description, keywords, promotional text, in all five languages, or at
-  least English and 简体中文.
-- Privacy policy URL — required even for an offline game. A page saying
-  the app collects nothing is enough.
-- Support URL.
+  app ships for iPad). Both sets are shot and committed under
+  [`../screenshots/`](../screenshots).
+- Description, keywords, promotional text, in all five languages —
+  written out in [`APPSTORE.md`](APPSTORE.md), ready to paste.
+- Privacy policy URL:
+  `https://tonyzhang-code.github.io/Honeycomb/docs/privacy.html`
+- Support URL:
+  `https://tonyzhang-code.github.io/Honeycomb/docs/support.html`
 - Age rating questionnaire: no violence, no web access, no purchases,
   no user content → 4+.
 - App privacy ("Data Collection"): **Data Not Collected**.
