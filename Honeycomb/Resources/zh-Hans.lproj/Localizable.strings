@@ -14,7 +14,7 @@
 "menu.best.label" = "最高分";
 
 /* Levels */
-"levels.footer" = "通关一关即可解锁下一关。";
+"levels.footer" = "所有关卡均已开放，可按任意顺序游玩。";
 "levels.best" = "最高";
 "level.endless.name" = "无尽模式";
 "level.01.name" = "初筑蜂房";

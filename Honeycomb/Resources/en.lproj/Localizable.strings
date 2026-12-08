@@ -14,7 +14,7 @@
 "menu.best.label" = "BEST SCORE";
 
 /* Levels */
-"levels.footer" = "Clear a level to unlock the next one.";
+"levels.footer" = "Every stage is open. Play them in any order.";
 "levels.best" = "BEST";
 "level.endless.name" = "Endless";
 "level.01.name" = "First Comb";
