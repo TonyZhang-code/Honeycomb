@@ -2,9 +2,9 @@ import SwiftUI
 
 /// The campaign: one card per stage, the number set huge the way a rhythm
 /// game sets a song's level. Every card wears its own stage's colours, so
-/// the list reads as six songs rather than six rows. The stage to play next
-/// is lit solid; cleared stages carry their record; locked ones sit back in
-/// a dimmed version of the colour waiting for them.
+/// the list reads as six songs rather than six rows. Every stage is open
+/// from the first launch: stages still to clear are lit solid, cleared ones
+/// carry their record.
 struct LevelSelectView: View {
     let levels: [LevelDefinition]
     let onSelect: (LevelDefinition) -> Void
@@ -60,14 +60,12 @@ struct LevelSelectView: View {
     }
 
     private func state(of level: LevelDefinition) -> StageCard.State {
-        if progress.isCompleted(level.id) { return .cleared }
-        guard progress.isUnlocked(level, in: levels) else { return .locked }
-        return .current
+        progress.isCompleted(level.id) ? .cleared : .current
     }
 }
 
 private struct StageCard: View {
-    enum State { case current, cleared, locked }
+    enum State { case current, cleared }
 
     let number: Int
     let level: LevelDefinition
@@ -110,7 +108,7 @@ private struct StageCard: View {
                     }
                 }
                 Spacer(minLength: 6)
-                Image(systemName: state == .locked ? "lock.fill" : "arrow.right")
+                Image(systemName: "arrow.right")
                     .font(.system(size: 17, weight: .black))
             }
             .foregroundStyle(foreground)
@@ -120,7 +118,6 @@ private struct StageCard: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(style)
-        .disabled(state == .locked)
     }
 
     /// Best score and best time, for a stage that has been played.
@@ -135,7 +132,6 @@ private struct StageCard: View {
         switch state {
         case .current: return theme.ground.color
         case .cleared: return theme.accent.color
-        case .locked:  return theme.accent.mixed(with: theme.ground, 0.62).color
         }
     }
 
@@ -143,7 +139,6 @@ private struct StageCard: View {
         switch state {
         case .current: return theme.ground.color
         case .cleared: return theme.primaryText
-        case .locked:  return theme.secondaryText
         }
     }
 
@@ -154,8 +149,6 @@ private struct StageCard: View {
         case .cleared:
             return KeycapStyle(face: theme.wedgeLight.color, edge: theme.accent.opacity(0.7),
                                shadow: .black.opacity(0.6), lean: 14)
-        case .locked:
-            return KeycapStyle(face: theme.ground.color, edge: theme.line.opacity(0.8), lean: 14)
         }
     }
 }

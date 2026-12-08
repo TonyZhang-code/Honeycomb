@@ -142,9 +142,12 @@ The game is fully offline. It makes no network requests, collects no
 data, contains no ads and no in-app purchases. No sign-in is required,
 so no demo account is needed.
 
-All six campaign stages are unlocked in sequence; stage 1 can be
-cleared in about a minute. Endless mode is available from the main
-menu without any unlock.
+Everything in the app is reachable on first launch: all six stages
+and Endless mode are open, nothing is gated by progress, date, region,
+server or account, and there are no hidden menus, gestures or debug
+screens in the release build. The full feature list is: main menu,
+stage list (6 stages), Endless mode, pause, results, and Settings
+(sound, music, haptics, language, reset progress).
 
 All audio is synthesised in code at launch — the bundle ships no audio
 assets and no third-party material.
@@ -212,7 +215,7 @@ PLAYED ON THE BEAT
 Every tap fires a note from the chord that is currently playing, quantised to the next sixteenth. Clearing a run drops a brass stab on the grid. The longer your chain, the higher the horns climb. You do not play along to the soundtrack; the soundtrack is assembled out of what you do.
 
 SIX STAGES, SIX LOOKS
-Each stage brings its own palette, its own falling shapes and its own way to fail. Build the hive at an easy drift, survive ninety seconds under pressure, dig out a seeded board, or chase 2600 points against a clock. Clear one to open the next.
+Each stage brings its own palette, its own falling shapes and its own way to fail. Build the hive at an easy drift, survive ninety seconds under pressure, dig out a seeded board, or chase 2600 points against a clock. Play them in any order.
 
 ENDLESS
 No objective, no ceiling. The pace climbs until the comb overflows. Your best score is kept for the next run.
@@ -260,7 +263,7 @@ First release.
 你点的每一下，都会从当前和弦里取一个音，对齐到下一个十六分音符弹出来。消除时落下一记铜管重音。连击越长，铜管升得越高。你不是跟着配乐玩，这首曲子本身就是你弹出来的。
 
 六个关卡，六种面孔
-每一关有自己的配色、自己的出块方式、自己的失败方法。从最慢的节奏开始筑巢，在压力下撑满九十秒，挖开预置的死格，或者和时钟抢两千六百分。通一关，开一关。
+每一关有自己的配色、自己的出块方式、自己的失败方法。从最慢的节奏开始筑巢，在压力下撑满九十秒，挖开预置的死格，或者和时钟抢两千六百分。六关全开，顺序随你。
 
 无尽模式
 没有目标，没有上限。节奏一路爬升，直到蜂巢溢出。最高分会留给下一局。
@@ -308,7 +311,7 @@ First release.
 你點的每一下，都會從當前和弦裡取一個音，對齊到下一個十六分音符彈出來。消除時落下一記銅管重音。連擊越長，銅管升得越高。你不是跟著配樂玩，這首曲子本身就是你彈出來的。
 
 六個關卡，六種面貌
-每一關有自己的配色、自己的出塊方式、自己的失敗方法。從最慢的節奏開始築巢，在壓力下撐滿九十秒，挖開預置的死格，或者和時鐘搶兩千六百分。通一關，開一關。
+每一關有自己的配色、自己的出塊方式、自己的失敗方法。從最慢的節奏開始築巢，在壓力下撐滿九十秒，挖開預置的死格，或者和時鐘搶兩千六百分。六關全開，順序隨你。
 
 無盡模式
 沒有目標，沒有上限。節奏一路爬升，直到蜂巢溢出。最高分會留給下一局。
@@ -356,7 +359,7 @@ First release.
 タップするたび、いま鳴っているコードから音がひとつ選ばれ、次の16分音符にそろえて鳴ります。消すとグリッドの上にブラスのスタブが落ちる。チェーンが伸びるほどブラスは高く登っていく。曲に合わせて遊ぶのではなく、曲のほうがあなたの手つきから組み上がります。
 
 6ステージ、6つの表情
-ステージごとに配色も、落ちてくる形も、負け方も違います。ゆるやかなテンポで巣を組む回、90秒を耐え抜く回、埋まった盤面を掘り返す回、時計と2600点を争う回。ひとつクリアすると次が開きます。
+ステージごとに配色も、落ちてくる形も、負け方も違います。ゆるやかなテンポで巣を組む回、90秒を耐え抜く回、埋まった盤面を掘り返す回、時計と2600点を争う回。どこからでも遊べます。
 
 エンドレス
 目標なし、上限なし。巣があふれるまでテンポは上がり続けます。ベストスコアは次の一戦まで残ります。
@@ -404,7 +407,7 @@ First release.
 탭할 때마다 지금 울리는 코드에서 음 하나가 골라져, 다음 16분음표에 맞춰 울립니다. 블록을 없애면 그리드 위로 브라스 스탭이 떨어집니다. 연쇄가 길어질수록 브라스는 더 높이 올라갑니다. 배경음악에 맞춰 노는 게 아니라, 그 곡 자체가 당신의 플레이로 조립됩니다.
 
 여섯 스테이지, 여섯 가지 얼굴
-스테이지마다 색도, 떨어지는 모양도, 지는 방식도 다릅니다. 느긋한 속도로 벌집을 쌓고, 압박 속에서 90초를 버티고, 미리 막힌 판을 파내고, 시계와 2600점을 다툽니다. 하나를 깨면 다음이 열립니다.
+스테이지마다 색도, 떨어지는 모양도, 지는 방식도 다릅니다. 느긋한 속도로 벌집을 쌓고, 압박 속에서 90초를 버티고, 미리 막힌 판을 파내고, 시계와 2600점을 다툽니다. 순서는 자유입니다.
 
 무한 모드
 목표도, 한계도 없습니다. 벌집이 넘칠 때까지 속도는 계속 올라갑니다. 최고 점수는 다음 판까지 남습니다.

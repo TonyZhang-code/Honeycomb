@@ -14,7 +14,7 @@
 "menu.best.label" = "ハイスコア";
 
 /* Levels */
-"levels.footer" = "ステージをクリアすると、次のステージが解放されます。";
+"levels.footer" = "すべてのステージが最初から遊べます。好きな順番でどうぞ。";
 "levels.best" = "ベスト";
 "level.endless.name" = "エンドレス";
 "level.01.name" = "はじめての巣";

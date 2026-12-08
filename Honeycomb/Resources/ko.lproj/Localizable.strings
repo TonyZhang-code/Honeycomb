@@ -14,7 +14,7 @@
 "menu.best.label" = "최고 점수";
 
 /* Levels */
-"levels.footer" = "스테이지를 클리어하면 다음 스테이지가 열립니다.";
+"levels.footer" = "모든 스테이지가 처음부터 열려 있습니다. 원하는 순서로 플레이하세요.";
 "levels.best" = "최고";
 "level.endless.name" = "무한 모드";
 "level.01.name" = "첫 번째 벌집";

@@ -49,14 +49,6 @@ public final class ProgressStore: ObservableObject {
         completedLevelIDs.contains(id)
     }
 
-    /// A level is unlocked when the one before it is finished. The first level
-    /// and endless mode are always available.
-    public func isUnlocked(_ level: LevelDefinition, in catalog: [LevelDefinition]) -> Bool {
-        guard let index = catalog.firstIndex(where: { $0.id == level.id }) else { return true }
-        guard index > 0 else { return true }
-        return isCompleted(catalog[index - 1].id)
-    }
-
     public func record(score: Int, forLevel id: String, cleared: Bool, seconds: Double? = nil) {
         if score > bestScore(forLevel: id) {
             levelBestScores[id] = score

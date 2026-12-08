@@ -9,7 +9,7 @@ App Store Connect by hand.
 |---|---|
 | Bundle identifier | `com.tonyzhang.honeycomb` (tests: `.tests`) |
 | Team | `MTHJ32NRZU` — CHENG ZHANG, automatic signing |
-| Version / build | `1.0.0` / `1` |
+| Version / build | `1.0.0` / `5` (build 4 was rejected; every upload needs a higher build) |
 | Deployment target | iOS 17.0 |
 | Devices | iPhone and iPad (`TARGETED_DEVICE_FAMILY = 1,2`) |
 | Orientation | iPhone portrait only; iPad all four |
