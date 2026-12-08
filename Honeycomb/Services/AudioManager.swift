@@ -312,7 +312,16 @@ public final class AudioManager {
     /// Starts the engine if it stopped, and the voices with it: a voice has
     /// to be playing for a sound scheduled at a future time to come in on it.
     private func ensureRunning() {
-        if !engine.isRunning { try? engine.start() }
+        if !engine.isRunning, (try? engine.start()) == nil {
+            // After an interruption (a call, an alarm, Siri) the session can
+            // be left inactive, and the engine will not start on it. Bring the
+            // session back and try once more, rather than staying silent for
+            // the rest of the launch.
+            #if os(iOS)
+            try? AVAudioSession.sharedInstance().setActive(true)
+            #endif
+            try? engine.start()
+        }
         guard engine.isRunning else { return }
         for player in hitVoices + gridVoices + wideVoices where !player.isPlaying { player.play() }
     }
@@ -399,6 +408,7 @@ public final class AudioManager {
     /// speed, the way a chart starts with its song.
     public func startRun() {
         prepare()
+        refreshOtherAudio()
         resetTransport()
         melody = TurnMelody(range: SoundDesign.turnSteps)
         layerLevels[.core] = 1
@@ -429,6 +439,17 @@ public final class AudioManager {
     private var musicIsAudible: Bool {
         isMusicEnabled && !otherAudioIsPlaying && (isMusicLoaded || musicOverride != nil)
             && tapeStop == nil && !needsRealign
+    }
+
+    /// Re-reads whether another app's audio wants ours quiet. The hint is
+    /// only announced while we are in the foreground, so if the other app
+    /// stopped while we were away, the old value would keep the music muted
+    /// for good.
+    private func refreshOtherAudio() {
+        #if os(iOS)
+        otherAudioIsPlaying = AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint
+        #endif
+        applyBusVolumes()
     }
 
     private func applyBusVolumes() {
@@ -687,17 +708,35 @@ public final class AudioManager {
         centre.addObserver(forName: UIApplication.didBecomeActiveNotification,
                            object: nil, queue: .main) { _ in
             // Restart rather than resume: a resumed loop would have drifted
-            // from the clock while the app was away.
-            MainActor.assumeIsolated { AudioManager.shared.startMusic() }
+            // from the clock while the app was away. Start the engine first:
+            // `startMusic` does nothing until the stems are rendered, and the
+            // effects need the engine either way.
+            MainActor.assumeIsolated {
+                let manager = AudioManager.shared
+                manager.refreshOtherAudio()
+                manager.ensureRunning()
+                manager.startMusic()
+            }
         }
         #endif
         #if os(iOS)
+        // A call, an alarm or Siri stops the engine. Pick the music back up
+        // when the interruption ends, instead of waiting for a relaunch.
+        centre.addObserver(forName: AVAudioSession.interruptionNotification,
+                           object: nil, queue: .main) { note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard let raw, AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+            MainActor.assumeIsolated {
+                let manager = AudioManager.shared
+                manager.refreshOtherAudio()
+                manager.ensureRunning()
+                manager.startMusic()
+            }
+        }
         centre.addObserver(forName: AVAudioSession.silenceSecondaryAudioHintNotification,
                            object: nil, queue: .main) { _ in
             MainActor.assumeIsolated {
-                let manager = AudioManager.shared
-                manager.otherAudioIsPlaying = AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint
-                manager.applyBusVolumes()
+                AudioManager.shared.refreshOtherAudio()
             }
         }
         #endif

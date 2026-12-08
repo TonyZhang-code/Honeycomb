@@ -353,7 +353,9 @@ struct ScrollingScreen<Content: View>: View {
             .padding(.horizontal, 22)
             .padding(.top, 6)
             .padding(.bottom, 18)
-            .background(theme.background)
+            // Run the strip up under the status bar and Dynamic Island too,
+            // or cards show through the gap above the key as they scroll.
+            .background(theme.background.ignoresSafeArea(edges: .top))
         }
         .background(theme.background.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
